@@ -1,74 +1,347 @@
-// ======================================
-// SCRIPT.JS - LANDING PAGE (Protected)
-// ======================================
+// UrjaRise — Landing page interactions
+import { auth } from "./firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// Already signed in? Go straight to the app.
+onAuthStateChanged(auth, (user) => { if (user) location.replace("feed.html"); });
 
-// Firebase Config
-const firebaseConfig = {
-    apiKey: "AIzaSyDKuxeqnc0hrqcb8ISBfWiuqIUmAgSFxFQ",
-    authDomain: "urjarise-auth.firebaseapp.com",
-    projectId: "urjarise-auth",
-    storageBucket: "urjarise-auth.firebasestorage.app",
-    messagingSenderId: "293342690348",
-    appId: "1:293342690348:web:a830c623dfa57b130c6589"
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+const esc = (v) => String(v ?? "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+
+$("#year").textContent = new Date().getFullYear();
+
+/* ---------- Card image fallback (flame art if a card image is missing) ---------- */
+const CARD_FALLBACK = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 160'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2b241f'/><stop offset='1' stop-color='#120f0d'/></linearGradient><radialGradient id='r' cx='.5' cy='.45' r='.5'><stop offset='0' stop-color='#ff7a18' stop-opacity='.45'/><stop offset='1' stop-color='#ff7a18' stop-opacity='0'/></radialGradient><linearGradient id='f' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='#ff4d1c'/><stop offset='1' stop-color='#ffb41b'/></linearGradient></defs><rect width='120' height='160' fill='url(#g)'/><circle cx='60' cy='72' r='54' fill='url(#r)'/><path d='M60 40c4 14 20 22 20 40a20 20 0 0 1-40 0c0-9 5-15 9-19 1 6 4 9 7 10-2-12 0-22 4-31z' fill='url(#f)'/><text x='60' y='136' text-anchor='middle' font-family='Arial,sans-serif' font-size='10' font-weight='700' letter-spacing='2' fill='rgba(255,255,255,.45)'>URJARISE</text></svg>");
+document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img?.tagName === "IMG" && img.hasAttribute("data-fallback") && img.src !== CARD_FALLBACK) img.src = CARD_FALLBACK;
+}, true);
+// Images that already failed before this script loaded
+$$("img[data-fallback]").forEach((img) => { if (img.complete && img.naturalWidth === 0) img.src = CARD_FALLBACK; });
+
+/* ---------- Header & mobile menu ---------- */
+const header = $("#siteHeader");
+const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 10);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+const menuBtn = $("#menuBtn");
+const navLinks = $("#navLinks");
+menuBtn.addEventListener("click", () => {
+    const open = !navLinks.classList.contains("open");
+    navLinks.classList.toggle("open", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+});
+navLinks.addEventListener("click", (e) => {
+    if (e.target.closest("a")) { navLinks.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
+});
+
+/* ---------- Scroll reveal ---------- */
+const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        const siblings = $$(".reveal", el.parentElement);
+        el.style.transitionDelay = `${Math.min(siblings.indexOf(el), 4) * 90}ms`;
+        el.classList.add("in");
+        revealObs.unobserve(el);
+    });
+}, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+$$(".reveal").forEach((el) => revealObs.observe(el));
+
+/* ---------- Cursor glow ---------- */
+const glow = $("#cursorGlow");
+if (finePointer && !reduceMotion) {
+    addEventListener("pointermove", (e) => {
+        glow.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    }, { passive: true });
+}
+
+/* ---------- Hero 3D parallax ---------- */
+const stage = $("#stage");
+$$(".layer", stage).forEach((l) => { l.style.transform = `translateZ(${l.dataset.depth || 0}px)`; });
+
+let targetX = 0, targetY = 0, curX = 0, curY = 0;
+if (finePointer) {
+    addEventListener("pointermove", (e) => {
+        targetX = (e.clientX / innerWidth) * 2 - 1;
+        targetY = (e.clientY / innerHeight) * 2 - 1;
+    }, { passive: true });
+}
+function animateStage(t) {
+    if (!finePointer) { // phones: gentle automatic sway
+        targetX = Math.sin(t / 2400) * 0.6;
+        targetY = Math.cos(t / 3100) * 0.4;
+    }
+    curX += (targetX - curX) * 0.06;
+    curY += (targetY - curY) * 0.06;
+    stage.style.setProperty("--ry", `${-14 + curX * 18}deg`);
+    stage.style.setProperty("--rx", `${6 - curY * 10}deg`);
+    requestAnimationFrame(animateStage);
+}
+if (!reduceMotion) { stage.style.transition = "none"; requestAnimationFrame(animateStage); }
+
+/* ---------- Live phone feed ---------- */
+const PHONE_POSTS = [
+    { i: "MI", c: "a3", n: "Meera", tag: "t-study", tl: "📚 Study", text: "Revised 3 chapters of Operations Management. Flashcards done ✅" },
+    { i: "AR", c: "a1", n: "Ananya", tag: "t-coding", tl: "💻 Coding", text: "Shipped login + profile pages for my side project 🚀" },
+    { i: "RK", c: "a2", n: "Rohit", tag: "t-fitness", tl: "💪 Fitness", text: "100 push-ups, split through the day. Day 30!" },
+    { i: "DJ", c: "a3", n: "Dev", tag: "t-study", tl: "📚 Study", text: "2 hours of deep work, phone in another room 📵" }
+];
+let phoneIdx = 0;
+let phonePoints = 248;
+const phFeed = $("#phFeed");
+function pushPhonePost() {
+    const p = PHONE_POSTS[phoneIdx++ % PHONE_POSTS.length];
+    const el = document.createElement("div");
+    el.className = "ph-post";
+    el.innerHTML = `
+        <div class="ph-post-head"><span class="ph-av ${p.c}">${p.i}</span><div><b>${esc(p.n)}</b><small>Just now</small></div></div>
+        <span class="ph-tag ${p.tag}">${p.tl}</span>
+        <p>${esc(p.text)}</p>
+        <div class="ph-post-foot"><span class="ph-fire">🔥</span> ${Math.floor(Math.random() * 30) + 3} respect <span class="ph-c"><i class="far fa-comment"></i> ${Math.floor(Math.random() * 9)}</span></div>`;
+    phFeed.prepend(el);
+    while (phFeed.children.length > 3) phFeed.lastElementChild.remove();
+    phonePoints += 8;
+    $("#phPoints").textContent = phonePoints;
+}
+if (!reduceMotion) setInterval(pushPhonePost, 4200);
+
+/* ---------- Tilt cards ---------- */
+if (finePointer && !reduceMotion) {
+    $$(".tilt").forEach((el) => {
+        el.addEventListener("pointermove", (e) => {
+            const r = el.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width;
+            const y = (e.clientY - r.top) / r.height;
+            el.classList.add("is-tilting");
+            el.style.setProperty("--ty", `${(x - 0.5) * 10}deg`);
+            el.style.setProperty("--tx", `${(0.5 - y) * 10}deg`);
+            el.style.setProperty("--gx", `${x * 100}%`);
+            el.style.setProperty("--gy", `${y * 100}%`);
+        });
+        el.addEventListener("pointerleave", () => {
+            el.classList.remove("is-tilting");
+            el.style.setProperty("--tx", "0deg");
+            el.style.setProperty("--ty", "0deg");
+        });
+    });
+}
+
+/* ---------- Mini heatmap (streak tile) ---------- */
+const heat = $("#miniHeat");
+const pattern = [1,1,0,1,1,1,1, 1,1,1,1,0,1,1, 1,1,1,1,1,1,1, 1,1,1,1,1,0,0];
+heat.innerHTML = pattern.map(() => "<i></i>").join("");
+const heatCells = $$("i", heat);
+let heatStep = 0;
+function stepHeat() {
+    heatCells.forEach((c, i) => c.classList.toggle("on", pattern[i] === 1 && i <= heatStep));
+    heatStep = heatStep >= pattern.length + 6 ? 0 : heatStep + 1;
+}
+stepHeat();
+if (!reduceMotion) setInterval(stepHeat, 260); else heatCells.forEach((c, i) => c.classList.toggle("on", pattern[i] === 1));
+
+/* ---------- Hold-to-respect demo ---------- */
+const holdBtn = $("#holdBtn");
+let holdTimer = null;
+let respected = false;
+holdBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+holdBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (respected) { $("#holdHint").textContent = "Respect given 🔥 — that's how it works!"; return; }
+    holdBtn.classList.add("holding");
+    $("#holdHint").textContent = "Keep holding…";
+    holdTimer = setTimeout(() => {
+        holdTimer = null;
+        respected = true;
+        holdBtn.classList.remove("holding");
+        holdBtn.classList.add("done");
+        $("#holdCount").textContent = "24";
+        $("#holdHint").textContent = "Respect given! 🎉";
+        navigator.vibrate?.(30);
+        burst(holdBtn);
+    }, 1000);
+});
+const cancelHold = () => {
+    if (!holdTimer) return;
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    holdBtn.classList.remove("holding");
+    $("#holdHint").textContent = "Hold a little longer — 1 second";
 };
+["pointerup", "pointerleave", "pointercancel"].forEach((ev) => holdBtn.addEventListener(ev, cancelHold));
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+function burst(anchor) {
+    const r = anchor.getBoundingClientRect();
+    for (let i = 0; i < 12; i++) {
+        const s = document.createElement("span");
+        s.className = "burst";
+        s.textContent = ["🔥", "✨", "⚡"][i % 3];
+        const a = (Math.PI * 2 * i) / 12;
+        s.style.left = `${r.left + r.width / 2 - 10}px`;
+        s.style.top = `${r.top + r.height / 2 - 12}px`;
+        s.style.position = "fixed";
+        s.style.zIndex = "400";
+        s.style.setProperty("--dx", `${Math.cos(a) * 90}px`);
+        s.style.setProperty("--dy", `${Math.sin(a) * 90}px`);
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 900);
+    }
+}
 
-// ======================
-// AUTO REDIRECT IF ALREADY LOGGED IN
-// ======================
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        // User is logged in → Send directly to Feed
-        window.location.href = "feed.html";
+/* ---------- Card fan follows the mouse ---------- */
+const fan = $("#cardFan");
+if (finePointer && !reduceMotion) {
+    fan.addEventListener("pointermove", (e) => {
+        const r = fan.getBoundingClientRect();
+        fan.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        fan.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+    fan.addEventListener("pointerleave", () => { fan.style.setProperty("--mx", 0); fan.style.setProperty("--my", 0); });
+}
+
+/* ---------- Sample pack ---------- */
+const ODDS = [["common", 0.45], ["uncommon", 0.25], ["rare", 0.16], ["epic", 0.09], ["legendary", 0.04], ["mythic", 0.01]];
+const RANGES = { common: [1, 30], uncommon: [31, 50], rare: [51, 70], epic: [71, 80], legendary: [81, 86], mythic: [87, 90] };
+let catalogByRarity = null;
+import("./cards-catalog.js").then((m) => {
+    const list = Array.isArray(m.FULL_CARD_CATALOG) ? m.FULL_CARD_CATALOG : [];
+    if (!list.length) return;
+    catalogByRarity = {};
+    for (const c of list) {
+        const k = String(c.rarity || "common").toLowerCase().replace("mythical", "mythic");
+        (catalogByRarity[k] ||= []).push(Number(String(c.id).replace(/\D/g, "")));
+    }
+}).catch(() => { /* catalog is optional on the landing page */ });
+
+function rollCard() {
+    let x = Math.random();
+    let rarity = "common";
+    for (const [k, p] of ODDS) { if (x < p) { rarity = k; break; } x -= p; }
+    const pool = catalogByRarity?.[rarity];
+    const [a, b] = RANGES[rarity];
+    const id = pool?.length ? pool[Math.floor(Math.random() * pool.length)] : a + Math.floor(Math.random() * (b - a + 1));
+    return { id, rarity };
+}
+
+const packOverlay = $("#packOverlay");
+$("#samplePackBtn").addEventListener("click", () => {
+    const cards = [rollCard(), rollCard(), rollCard()];
+    $("#packCards").innerHTML = cards.map((c, i) => `
+        <div class="flip rar-${c.rarity}" style="animation-delay:${i * 120}ms" role="button" tabindex="0" aria-label="Flip card">
+            <div class="flip-inner">
+                <div class="flip-face flip-back">⚡</div>
+                <div class="flip-face flip-front">
+                    <img src="card/card${c.id}A.jpg" alt="Card #${c.id}" data-fallback>
+                    <b>#${c.id}</b>
+                    <span>${c.rarity.toUpperCase()}</span>
+                </div>
+            </div>
+        </div>`).join("");
+    packOverlay.hidden = false;
+    document.body.style.overflow = "hidden";
+});
+$("#packCards").addEventListener("click", (e) => {
+    const f = e.target.closest(".flip");
+    if (f && !f.classList.contains("is-flipped")) {
+        f.classList.add("is-flipped");
+        if (["epic", "legendary", "mythic"].some((r) => f.classList.contains(`rar-${r}`))) setTimeout(() => burst(f), 350);
     }
 });
+$("#packCards").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.target.closest(".flip")?.click(); });
+const closePack = () => { packOverlay.hidden = true; document.body.style.overflow = ""; };
+$("#packClose").addEventListener("click", closePack);
+packOverlay.addEventListener("click", (e) => { if (e.target === packOverlay) closePack(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !packOverlay.hidden) closePack(); });
 
-// ======================
-// Only run if user is NOT logged in
-// ======================
-document.addEventListener("DOMContentLoaded", () => {
-
-    const startBtn = document.getElementById("startBtn");
-    if (startBtn) {
-        startBtn.addEventListener("click", () => {
-            window.location.href = "auth.html";
-        });
+/* ---------- Try it: streak simulator ---------- */
+let simDay = 0;
+const MSGS = [
+    "Day 0 — every streak starts here.",
+    "Day 1 — the hardest one is done. 🌱",
+    "Day 2 — showing up again. That's the habit forming.",
+    "Day 3 — 3 in a row! Your first milestone. 🎯",
+    "Day 4 — momentum is building.",
+    "Day 5 — your friends are noticing. 👀",
+    "Day 6 — one more for a full week…",
+    "Day 7 — a full week! 🏆 Imagine where 30 days takes you."
+];
+const logBtn = $("#logDemoBtn");
+logBtn.addEventListener("click", () => {
+    if (simDay >= 7) {
+        simDay = 0;
+        $$("#tryWeek span").forEach((s) => s.classList.remove("on"));
+        $("#tryPoints").textContent = "0";
+        update();
+        logBtn.querySelector("span").innerHTML = `<i class="fas fa-plus"></i> Log today's progress`;
+        return;
     }
-
-    // Smooth Scroll for Nav Links
-    document.querySelectorAll('nav a').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            e.preventDefault();
-            const targetId = this.getAttribute('href').substring(1);
-            const target = document.getElementById(targetId);
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-        });
-    });
-
-    // Ripple Effect
-    document.querySelectorAll('button').forEach(button => {
-        button.addEventListener('click', function(e) {
-            const ripple = document.createElement('span');
-            ripple.classList.add('ripple');
-            const rect = this.getBoundingClientRect();
-            ripple.style.left = `${e.clientX - rect.left}px`;
-            ripple.style.top = `${e.clientY - rect.top}px`;
-            this.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 600);
-        });
-    });
-
-    // Feature Tabs
-    const tabs = document.querySelectorAll('.feature-tabs .tab');
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            tabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-        });
-    });
+    simDay++;
+    $$("#tryWeek span")[simDay - 1].classList.add("on");
+    countTo($("#tryPoints"), (simDay - 1) * 8, simDay * 8);
+    update();
+    if (simDay === 7) {
+        burst($("#tryFlame"));
+        logBtn.querySelector("span").innerHTML = `<i class="fas fa-rotate-left"></i> Start over`;
+    }
 });
+function update() {
+    const flame = $("#tryFlame");
+    $("#tryStreak").textContent = simDay;
+    flame.style.setProperty("--s", (0.7 + simDay * 0.08).toFixed(2));
+    flame.classList.remove("bump"); void flame.offsetWidth; flame.classList.add("bump");
+    $("#tryMsg").innerHTML = simDay === 7
+        ? `${MSGS[7]} <a href="auth.html" style="color:#ffb347;text-decoration:underline">Make it real →</a>`
+        : MSGS[simDay];
+}
+function countTo(el, from, to) {
+    const start = performance.now();
+    const tick = (t) => {
+        const k = Math.min(1, (t - start) / 500);
+        el.textContent = Math.round(from + (to - from) * k);
+        if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+}
+
+/* ---------- Example feed (clearly labelled examples, not real users) ---------- */
+const EXAMPLES = [
+    { n: "Ananya", h: "@ananya.codes", g: "linear-gradient(135deg,#60a5fa,#2563eb)", tag: "💻 Coding", streak: 34, text: "Finally understood recursion by drawing the call stack on paper. 34 days of DSA and it's clicking.", r: 41, c: 6 },
+    { n: "Rohit", h: "@rohit.runs", g: "linear-gradient(135deg,#a3e635,#16a34a)", tag: "💪 Fitness", streak: 89, text: "5 km before college. Didn't feel like it at all — went anyway. That's the whole secret.", r: 63, c: 9 },
+    { n: "Meera", h: "@meera.reads", g: "linear-gradient(135deg,#f472b6,#db2777)", tag: "📖 Reading", streak: 21, text: "Finished 'Atomic Habits'. Habit stacking: reading right after my morning chai ☕", r: 28, c: 4 },
+    { n: "Kabir", h: "@kabir.builds", g: "linear-gradient(135deg,#fbbf24,#ea580c)", tag: "🎯 Goals", streak: 104, text: "Launched my first website today. Not perfect, but shipped. Day 104 of showing up.", r: 87, c: 15 },
+    { n: "Priya", h: "@priya.studies", g: "linear-gradient(135deg,#c084fc,#7c3aed)", tag: "📚 Study", streak: 56, text: "3 hours of focused study, no phone. Consistency beats motivation every single time.", r: 52, c: 7 },
+    { n: "Sneha", h: "@sneha.sketches", g: "linear-gradient(135deg,#2dd4bf,#0f766e)", tag: "🎨 Creative", streak: 61, text: "61 days of sketching. Everything now looks like a shape, a texture, a composition.", r: 35, c: 3 }
+];
+$("#exampleFeed").innerHTML = EXAMPLES.map((p) => `
+    <article class="ex-post tilt reveal">
+        <div class="ex-head">
+            <span class="ex-av" style="background:${p.g}">${esc(p.n.slice(0, 2).toUpperCase())}</span>
+            <div><b>${esc(p.n)}</b><small>${esc(p.h)} · 🔥 ${p.streak} days</small></div>
+        </div>
+        <span class="ex-tag">${p.tag}</span>
+        <p>${esc(p.text)}</p>
+        <div class="ex-foot"><span>🔥 ${p.r} respect</span><span><i class="far fa-comment"></i> ${p.c}</span></div>
+    </article>`).join("");
+$$("#exampleFeed .reveal").forEach((el) => revealObs.observe(el));
+if (finePointer && !reduceMotion) {
+    $$("#exampleFeed .tilt").forEach((el) => {
+        el.addEventListener("pointermove", (e) => {
+            const r = el.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+            el.classList.add("is-tilting");
+            el.style.setProperty("--ty", `${(x - 0.5) * 8}deg`);
+            el.style.setProperty("--tx", `${(0.5 - y) * 8}deg`);
+            el.style.setProperty("--gx", `${x * 100}%`);
+            el.style.setProperty("--gy", `${y * 100}%`);
+        });
+        el.addEventListener("pointerleave", () => { el.classList.remove("is-tilting"); el.style.setProperty("--tx", "0deg"); el.style.setProperty("--ty", "0deg"); });
+    });
+}
+
+/* ---------- Pulse the hero CTA after a moment ---------- */
+setTimeout(() => $("#startBtn").classList.add("pulse"), 2500);
