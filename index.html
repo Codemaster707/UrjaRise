@@ -17,6 +17,12 @@
 <body>
 
 <!-- 3D energy core (Three.js) sits behind the hero -->
+<div class="intro" id="intro" aria-hidden="true">
+    <div class="intro-flame">🔥</div>
+    <div class="intro-logo">Urja<span>Rise</span></div>
+    <div class="intro-bar"><i></i></div>
+</div>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 <canvas id="energyCanvas" aria-hidden="true"></canvas>
 <div class="bg-grid" aria-hidden="true"></div>
 <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
@@ -29,6 +35,7 @@
         </a>
         <nav class="nav-links" id="navLinks" aria-label="Main">
             <a href="#features">Features</a>
+            <a href="#build">Categories</a>
             <a href="#how">How it works</a>
             <a href="#cards">Growth Cards</a>
             <a href="#try">Try it</a>
@@ -61,7 +68,7 @@
         </p>
 
         <div class="cta-block reveal">
-            <a href="auth.html" class="btn-3d btn-3d-lg" id="startBtn">
+            <a href="auth.html" class="btn-3d btn-3d-lg magnetic" id="startBtn">
                 <span>Start Rising <i class="fas fa-arrow-right"></i></span>
             </a>
             <p class="cta-caption"><i class="fas fa-user-plus"></i> Make your account from here — it's free</p>
@@ -125,6 +132,9 @@
                 <span>RARE</span>
             </div>
 
+            <div class="mini-cube-wrap mc-1 layer" data-depth="170"><div class="box3d spin-box" style="--w:46px;--h:46px;--d:46px"><i class="bf">⚡</i><i class="bk">🔥</i><i class="br">🏆</i><i class="bl">🎴</i><i class="bt"></i><i class="bb"></i></div></div>
+            <div class="mini-cube-wrap mc-2 layer" data-depth="60"><div class="box3d spin-box slow" style="--w:34px;--h:34px;--d:34px"><i class="bf">📚</i><i class="bk">💪</i><i class="br">💻</i><i class="bl">🎯</i><i class="bt"></i><i class="bb"></i></div></div>
+
             <div class="chip-float cf-1 layer" data-depth="130">🔥 <b>12-day</b> streak</div>
             <div class="chip-float cf-2 layer" data-depth="150">⚡ <b>+8</b> Urja points</div>
             <div class="chip-float cf-3 layer" data-depth="120">🏆 <b>#3</b> this week</div>
@@ -142,6 +152,37 @@
         <span>📚 Study</span><span>💪 Fitness</span><span>💻 Coding</span><span>🎯 Goals</span><span>📖 Reading</span><span>🎨 Creative</span><span>🧘 Mindfulness</span><span>🎸 Music</span><span>✍️ Writing</span><span>🗣️ Languages</span>
     </div>
 </div>
+
+<!-- ================= 3D CATEGORY CUBE ================= -->
+<section class="section build" id="build">
+    <div class="build-layout">
+        <div class="cube-scene reveal" id="cubeScene" aria-label="3D cube of categories. Drag to spin.">
+            <div class="cube" id="cube">
+                <div class="face face-front c-study"><span>📚</span><b>Study</b><small>Exams · courses · revision</small></div>
+                <div class="face face-right c-fitness"><span>💪</span><b>Fitness</b><small>Runs · gym · yoga</small></div>
+                <div class="face face-back c-coding"><span>💻</span><b>Coding</b><small>DSA · projects · shipping</small></div>
+                <div class="face face-left c-reading"><span>📖</span><b>Reading</b><small>Books · articles · notes</small></div>
+                <div class="face face-top c-creative"><span>🎨</span><b>Creative</b><small>Art · music · writing</small></div>
+                <div class="face face-bottom c-mindful"><span>🧘</span><b>Mindfulness</b><small>Meditation · journaling</small></div>
+            </div>
+            <div class="cube-shadow"></div>
+            <p class="drag-hint"><i class="fas fa-hand-pointer"></i> Drag to spin</p>
+        </div>
+        <div class="build-copy reveal">
+            <span class="kicker">Track anything</span>
+            <h2>What will you <span class="grad">build?</span></h2>
+            <p>Whatever you're working on, UrjaRise turns it into a daily habit you can see, share and be proud of. Pick a side of the cube.</p>
+            <div class="build-chips" id="buildChips">
+                <button data-face="front" class="on">📚 Study</button>
+                <button data-face="right">💪 Fitness</button>
+                <button data-face="back">💻 Coding</button>
+                <button data-face="left">📖 Reading</button>
+                <button data-face="top">🎨 Creative</button>
+                <button data-face="bottom">🧘 Mindfulness</button>
+            </div>
+        </div>
+    </div>
+</section>
 
 <!-- ================= HOW IT WORKS ================= -->
 <section class="section" id="how">
@@ -211,9 +252,11 @@
             <h3>Friendly competition</h3>
             <p>Points come only from consistency. No shortcuts, no buying your way up.</p>
             <div class="podium" aria-hidden="true">
-                <div class="pod p2"><span class="pod-av">RK</span><div class="pod-bar">2</div></div>
-                <div class="pod p1"><i class="fas fa-crown"></i><span class="pod-av">AR</span><div class="pod-bar">1</div></div>
-                <div class="pod p3"><span class="pod-av">MI</span><div class="pod-bar">3</div></div>
+                <div class="podium-3d">
+                    <div class="pod p2"><span class="pod-av">RK</span><div class="box3d pod-box" style="--w:66px;--h:70px;--d:56px"><i class="bf">2</i><i class="bk"></i><i class="br"></i><i class="bl"></i><i class="bt"></i><i class="bb"></i></div></div>
+                    <div class="pod p1"><i class="fas fa-crown"></i><span class="pod-av">AR</span><div class="box3d pod-box" style="--w:66px;--h:104px;--d:56px"><i class="bf">1</i><i class="bk"></i><i class="br"></i><i class="bl"></i><i class="bt"></i><i class="bb"></i></div></div>
+                    <div class="pod p3"><span class="pod-av">MI</span><div class="box3d pod-box" style="--w:66px;--h:50px;--d:56px"><i class="bf">3</i><i class="bk"></i><i class="br"></i><i class="bl"></i><i class="bt"></i><i class="bb"></i></div></div>
+                </div>
             </div>
         </article>
 
@@ -252,13 +295,11 @@
         </div>
 
         <div class="pack-demo reveal">
-            <div class="fan" id="cardFan" aria-hidden="true">
-                <div class="fan-card rar-common"><img src="card/card7A.jpg" alt="" data-fallback><span>COMMON</span></div>
-                <div class="fan-card rar-rare"><img src="card/card38A.jpg" alt="" data-fallback><span>RARE</span></div>
-                <div class="fan-card rar-legendary"><img src="card/card83A.jpg" alt="" data-fallback><span>LEGENDARY</span></div>
-                <div class="fan-card rar-epic"><img src="card/card77A.jpg" alt="" data-fallback><span>EPIC</span></div>
-                <div class="fan-card rar-mythic"><img src="card/card88A.jpg" alt="" data-fallback><span>MYTHIC</span></div>
+            <div class="carousel" id="carousel" aria-label="3D card vault. Drag to spin.">
+                <div class="ring" id="ring"></div>
+                <div class="ring-floor"></div>
             </div>
+            <p class="drag-hint"><i class="fas fa-hand-pointer"></i> Drag to spin the vault</p>
             <button class="btn-ghost" id="samplePackBtn"><i class="fas fa-gift"></i> Open a sample pack</button>
             <p class="fine">Just a preview — real packs use the points you earn.</p>
         </div>
@@ -276,11 +317,11 @@
             <p class="try-msg" id="tryMsg">Day 0 — every streak starts here.</p>
         </div>
         <div class="try-right">
-            <div class="try-flame" id="tryFlame">
-                <i class="fas fa-fire"></i>
-                <b id="tryStreak">0</b>
-                <small>day streak</small>
+            <div class="tower-scene" id="tryFlame">
+                <div class="tower" id="tower"><div class="tower-base"></div></div>
+                <div class="tower-flame" id="towerFlame"><i class="fas fa-fire"></i></div>
             </div>
+            <div class="tower-count"><b id="tryStreak">0</b><small>day streak</small></div>
             <div class="try-week" id="tryWeek">
                 <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
             </div>
@@ -303,10 +344,16 @@
 <section class="section final-cta">
     <div class="final-card reveal">
         <div class="final-orb" aria-hidden="true"></div>
+        <div class="final-cubes" aria-hidden="true">
+            <div class="fcube fc-a"><div class="box3d spin-box" style="--w:54px;--h:54px;--d:54px"><i class="bf">🔥</i><i class="bk">⚡</i><i class="br">🏆</i><i class="bl">🎴</i><i class="bt"></i><i class="bb"></i></div></div>
+            <div class="fcube fc-b"><div class="box3d spin-box slow" style="--w:38px;--h:38px;--d:38px"><i class="bf">📚</i><i class="bk">💻</i><i class="br">💪</i><i class="bl">🎯</i><i class="bt"></i><i class="bb"></i></div></div>
+            <div class="fcube fc-c"><div class="box3d spin-box rev" style="--w:44px;--h:44px;--d:44px"><i class="bf">⚡</i><i class="bk">🔥</i><i class="br">🎨</i><i class="bl">🧘</i><i class="bt"></i><i class="bb"></i></div></div>
+            <div class="fcube fc-d"><div class="box3d spin-box" style="--w:30px;--h:30px;--d:30px"><i class="bf">✨</i><i class="bk">🔥</i><i class="br">⚡</i><i class="bl">🏆</i><i class="bt"></i><i class="bb"></i></div></div>
+        </div>
         <h2>Day 1 starts today.</h2>
         <p>The best time to start a streak was yesterday. The second best is right now.</p>
         <div class="cta-block center">
-            <a href="auth.html" class="btn-3d btn-3d-lg"><span>Start Rising <i class="fas fa-arrow-right"></i></span></a>
+            <a href="auth.html" class="btn-3d btn-3d-lg magnetic"><span>Start Rising <i class="fas fa-arrow-right"></i></span></a>
             <p class="cta-caption"><i class="fas fa-user-plus"></i> Make your account from here — it's free</p>
         </div>
     </div>

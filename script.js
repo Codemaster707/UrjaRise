@@ -193,17 +193,6 @@ function burst(anchor) {
     }
 }
 
-/* ---------- Card fan follows the mouse ---------- */
-const fan = $("#cardFan");
-if (finePointer && !reduceMotion) {
-    fan.addEventListener("pointermove", (e) => {
-        const r = fan.getBoundingClientRect();
-        fan.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-        fan.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-    });
-    fan.addEventListener("pointerleave", () => { fan.style.setProperty("--mx", 0); fan.style.setProperty("--my", 0); });
-}
-
 /* ---------- Sample pack ---------- */
 const ODDS = [["common", 0.45], ["uncommon", 0.25], ["rare", 0.16], ["epic", 0.09], ["legendary", 0.04], ["mythic", 0.01]];
 const RANGES = { common: [1, 30], uncommon: [31, 50], rare: [51, 70], epic: [71, 80], legendary: [81, 86], mythic: [87, 90] };
@@ -275,6 +264,7 @@ logBtn.addEventListener("click", () => {
     if (simDay >= 7) {
         simDay = 0;
         $$("#tryWeek span").forEach((s) => s.classList.remove("on"));
+        $$("#tower .tblock").forEach((b) => b.remove());
         $("#tryPoints").textContent = "0";
         update();
         logBtn.querySelector("span").innerHTML = `<i class="fas fa-plus"></i> Log today's progress`;
@@ -282,6 +272,7 @@ logBtn.addEventListener("click", () => {
     }
     simDay++;
     $$("#tryWeek span")[simDay - 1].classList.add("on");
+    addBlock(simDay - 1);
     countTo($("#tryPoints"), (simDay - 1) * 8, simDay * 8);
     update();
     if (simDay === 7) {
@@ -290,13 +281,21 @@ logBtn.addEventListener("click", () => {
     }
 });
 function update() {
-    const flame = $("#tryFlame");
     $("#tryStreak").textContent = simDay;
-    flame.style.setProperty("--s", (0.7 + simDay * 0.08).toFixed(2));
-    flame.classList.remove("bump"); void flame.offsetWidth; flame.classList.add("bump");
+    const cnt = $(".tower-count");
+    cnt.classList.remove("bump"); void cnt.offsetWidth; cnt.classList.add("bump");
+    $("#towerFlame").style.setProperty("--n", simDay);
     $("#tryMsg").innerHTML = simDay === 7
         ? `${MSGS[7]} <a href="auth.html" style="color:#ffb347;text-decoration:underline">Make it real →</a>`
         : MSGS[simDay];
+}
+function addBlock(n) {
+    const el = document.createElement("div");
+    el.className = "tblock";
+    el.style.setProperty("--n", n);
+    const c1 = `hsl(${20 + n * 4} 95% 56%)`, c2 = `hsl(${14 + n * 3} 90% 42%)`, c3 = `hsl(${34 + n * 3} 100% 72%)`;
+    el.innerHTML = `<div class="box3d" style="--c1:${c1};--c2:${c2};--c3:${c3}"><i class="bf"></i><i class="bk"></i><i class="br"></i><i class="bl"></i><i class="bt"></i><i class="bb"></i></div>`;
+    $("#tower").appendChild(el);
 }
 function countTo(el, from, to) {
     const start = performance.now();
@@ -345,3 +344,175 @@ if (finePointer && !reduceMotion) {
 
 /* ---------- Pulse the hero CTA after a moment ---------- */
 setTimeout(() => $("#startBtn").classList.add("pulse"), 2500);
+
+
+/* =====================================================================
+   3D COMPONENTS (round 2)
+   ===================================================================== */
+
+/* ---------- Intro ---------- */
+const intro = $("#intro");
+let introSeen = false;
+try { introSeen = sessionStorage.getItem("urjaIntro") === "1"; } catch { /* private mode */ }
+if (reduceMotion || introSeen) {
+    intro.classList.add("skip");
+} else {
+    try { sessionStorage.setItem("urjaIntro", "1"); } catch { /* ignore */ }
+    document.documentElement.style.setProperty("--base", "1.15s");
+    setTimeout(() => intro.classList.add("done"), 1150);
+    setTimeout(() => intro.remove(), 1900);
+}
+
+/* ---------- 3D word-by-word title ---------- */
+(() => {
+    const title = $(".hero-title");
+    const parts = [];
+    title.childNodes.forEach((n) => {
+        if (n.nodeType === 3) n.textContent.split(/\s+/).filter(Boolean).forEach((w) => parts.push({ w }));
+        else if (n.tagName === "BR") parts.push({ br: true });
+        else n.textContent.split(/\s+/).filter(Boolean).forEach((w) => parts.push({ w, grad: true }));
+    });
+    let i = 0;
+    title.innerHTML = parts.map((p) => p.br ? "<br>" :
+        `<span class="w"><span class="wi${p.grad ? " grad" : ""}" style="--i:${i++}">${esc(p.w)}</span></span>`).join(" ");
+})();
+
+/* ---------- Scroll progress ---------- */
+const progress = $("#scrollProgress");
+const setProgress = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+};
+addEventListener("scroll", setProgress, { passive: true });
+setProgress();
+
+/* ---------- Magnetic CTA buttons ---------- */
+if (finePointer && !reduceMotion) {
+    $$(".magnetic").forEach((b) => {
+        b.addEventListener("pointermove", (e) => {
+            const r = b.getBoundingClientRect();
+            const x = e.clientX - r.left - r.width / 2;
+            const y = e.clientY - r.top - r.height / 2;
+            b.style.transform = `translate(${x * 0.22}px, ${y * 0.32}px) rotateX(${-y * 0.12}deg) rotateY(${x * 0.06}deg)`;
+        });
+        b.addEventListener("pointerleave", () => { b.style.transform = ""; });
+    });
+}
+
+/* Run an animation loop only while its element is on screen */
+function whileVisible(el, fn) {
+    let on = false, raf = 0;
+    const tick = () => { fn(); raf = requestAnimationFrame(tick); };
+    new IntersectionObserver(([en]) => {
+        if (en.isIntersecting && !on) { on = true; raf = requestAnimationFrame(tick); }
+        else if (!en.isIntersecting && on) { on = false; cancelAnimationFrame(raf); }
+    }, { rootMargin: "100px" }).observe(el);
+}
+
+/* ---------- Draggable category cube ---------- */
+(() => {
+    const scene = $("#cubeScene");
+    const cube = $("#cube");
+    const chips = $$("#buildChips button");
+    const FACES = { front: [0, 0], right: [0, -90], back: [0, -180], left: [0, 90], top: [-90, 0], bottom: [90, 0] };
+    const AUTO = reduceMotion ? 0 : 0.22;
+    let rx = -20, ry = -28, vx = 0, vy = AUTO;
+    let dragging = false, lx = 0, ly = 0, target = null, holdUntil = 0;
+
+    scene.addEventListener("pointerdown", (e) => {
+        dragging = true; target = null;
+        lx = e.clientX; ly = e.clientY;
+        scene.setPointerCapture(e.pointerId);
+    });
+    scene.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        ry += dx * 0.45; rx -= dy * 0.45;
+        rx = Math.max(-100, Math.min(100, rx));
+        vy = dx * 0.45; vx = -dy * 0.45;
+    });
+    const end = () => { dragging = false; };
+    scene.addEventListener("pointerup", end);
+    scene.addEventListener("pointercancel", end);
+
+    chips.forEach((c) => c.addEventListener("click", () => {
+        const [tx, tyBase] = FACES[c.dataset.face];
+        const ty = tyBase + 360 * Math.round((ry - tyBase) / 360);
+        target = [tx, ty];
+        holdUntil = performance.now() + 2600;
+        chips.forEach((x) => x.classList.toggle("on", x === c));
+    }));
+
+    function facing() {
+        if (rx < -45) return "top";
+        if (rx > 45) return "bottom";
+        const n = (((-ry) % 360) + 360) % 360;
+        return ["front", "right", "back", "left"][Math.round(n / 90) % 4];
+    }
+
+    let lastFace = "front";
+    const render = () => {
+        if (target) {
+            rx += (target[0] - rx) * 0.09;
+            ry += (target[1] - ry) * 0.09;
+            if (performance.now() > holdUntil) { target = null; vx = 0; vy = 0; }
+        } else if (!dragging) {
+            ry += vy; rx += vx;
+            vy += (AUTO - vy) * 0.02;
+            vx *= 0.94;
+            rx += (-20 - rx) * 0.012;
+        }
+        cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+        if (!target) {
+            const f = facing();
+            if (f !== lastFace) { lastFace = f; chips.forEach((x) => x.classList.toggle("on", x.dataset.face === f)); }
+        }
+    };
+    render();
+    whileVisible(scene, render);
+})();
+
+/* ---------- 3D card vault carousel ---------- */
+(() => {
+    const carousel = $("#carousel");
+    const ring = $("#ring");
+    const CARDS = [
+        [84, "mythic"], [75, "epic"], [42, "rare"], [12, "common"], [83, "legendary"],
+        [55, "uncommon"], [77, "epic"], [88, "mythic"], [38, "rare"], [7, "common"]
+    ];
+    const step = 360 / CARDS.length;
+    ring.innerHTML = CARDS.map(([id, r], i) => `
+        <div class="vcard rar-${r}" style="transform: rotateY(${i * step}deg) translateZ(var(--rad))">
+            <div class="vcard-face vcard-front">
+                <img src="card/card${id}A.jpg" alt="" data-fallback draggable="false">
+                <span>${r.toUpperCase()}</span>
+            </div>
+            <div class="vcard-face vcard-back">⚡</div>
+        </div>`).join("");
+
+    const AUTO = reduceMotion ? 0 : 0.16;
+    let ang = 0, vel = AUTO, dragging = false, lx = 0;
+    carousel.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; carousel.setPointerCapture(e.pointerId); });
+    carousel.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lx; lx = e.clientX;
+        ang += dx * 0.35; vel = dx * 0.35;
+    });
+    const end = () => { dragging = false; };
+    carousel.addEventListener("pointerup", end);
+    carousel.addEventListener("pointercancel", end);
+
+    let tiltX = 0, tTiltX = 0;
+    if (finePointer) carousel.addEventListener("pointermove", (e) => {
+        const r = carousel.getBoundingClientRect();
+        tTiltX = ((e.clientY - r.top) / r.height - 0.5) * -10;
+    });
+    const render = () => {
+        if (!dragging) { ang += vel; vel += (AUTO - vel) * 0.03; }
+        tiltX += (tTiltX - tiltX) * 0.06;
+        ring.style.transform = `translateZ(calc(var(--rad) * -0.55)) rotateX(${-8 + tiltX}deg) rotateY(${ang}deg)`;
+    };
+    render();
+    whileVisible(carousel, render);
+})();
