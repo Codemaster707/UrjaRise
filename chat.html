@@ -2,83 +2,83 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat — UrjaRise</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Chat · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
     <link rel="stylesheet" href="chat.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="Favicon.png">
 </head>
-<body>
-    <div class="chat-container">
-        <header class="chat-header">
-            <button id="backBtn" class="icon-btn"><i class="fas fa-arrow-left"></i></button>
-            <div class="chat-user-info" id="chatUserInfo">
-                <img id="chatAvatar" src="https://via.placeholder.com/40" alt="Avatar">
+<body class="chat-page">
+<div class="chat">
+    <header class="chat-header">
+        <button id="backBtn" class="icon-btn" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
+        <a class="chat-user" id="chatUserInfo" href="#">
+            <span class="chat-avatar">
+                <img id="chatAvatar" class="avatar" style="--size:42px" alt="">
+                <span class="online-dot" id="chatOnlineDot" hidden></span>
+            </span>
+            <span class="chat-user-text">
+                <strong id="chatDisplayName">Loading…</strong>
+                <span id="chatStatus" class="status-text">&nbsp;</span>
+            </span>
+        </a>
+        <a class="icon-btn" id="profileBtn" href="#" aria-label="View profile"><i class="fas fa-user"></i></a>
+    </header>
+
+    <main class="messages" id="messagesContainer" aria-live="polite">
+        <div class="chat-loading" id="chatLoading"><span class="spinner"></span> Loading messages…</div>
+    </main>
+
+    <form class="composer" id="chatForm" autocomplete="off">
+        <button type="button" id="growthCardBtn" class="icon-btn composer-card" aria-label="Send a growth card"><i class="fas fa-layer-group"></i></button>
+        <input type="text" id="messageInput" class="input" placeholder="Send some encouragement…" maxlength="1000" aria-label="Message">
+        <button type="submit" id="sendBtn" class="send-btn" aria-label="Send" disabled><i class="fas fa-paper-plane"></i></button>
+    </form>
+</div>
+
+<!-- Card inventory sheet -->
+<div id="cardSelectorModal" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardSheetTitle">
+        <div class="sheet-handle"></div>
+
+        <div id="inventoryView">
+            <div class="sheet-head">
                 <div>
-                    <h3 id="chatDisplayName">Loading...</h3>
-                    <span id="chatStatus" class="status-text">...</span>
+                    <h3 id="cardSheetTitle">Send a growth card</h3>
+                    <p id="inventorySubtitle">Pick a card from your collection</p>
                 </div>
+                <button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button>
             </div>
-        </header>
-
-        <div class="messages-container" id="messagesContainer">
-            <div id="chatLoading" class="chat-loading">Loading messages...</div>
-        </div>
-
-       <form class="chat-input-area" id="chatForm">
-            <button type="button" id="growthCardBtn" class="card-btn" title="Send Growth Card">🎴</button>
-            <input type="text" id="messageInput" placeholder="Type an encouraging message..." autocomplete="off" required>
-            <button type="submit" id="sendBtn" class="send-btn"><i class="fas fa-paper-plane"></i></button>
-        </form>
-    </div>
-
-    <div id="notFriendPopup" class="not-friend-popup">
-        <div class="popup-content">
-            <i class="fas fa-exclamation-circle"></i>
-            <p>User must be your friend before sending Growth Cards.</p>
-            <button type="button" id="closePopupBtn"><i class="fas fa-times"></i></button>
-        </div>
-    </div>
-
-    <div id="cardSelectorModal" class="card-modal-overlay">
-        <div class="card-modal-content">
-            <div class="card-modal-header">
-                <div>
-                    <h2>Growth Card Inventory</h2>
-                    <p class="inventory-subtitle" id="inventorySubtitle">Select an item from your collection</p>
-                </div>
-                <button type="button" id="closeCardModalBtn" class="icon-btn"><i class="fas fa-times"></i></button>
+            <div class="sheet-body">
+                <div id="cardGrid" class="card-grid"></div>
             </div>
-            <div id="cardGrid" class="card-grid"></div>
-
-<div id="quantityModal" class="quantity-modal" style="display:none;">
-    <div class="quantity-box">
-        <h3 id="quantityCardTitle">Card</h3>
-
-        <img id="quantityCardImage" src="" alt="">
-
-        <div class="quantity-controls">
-            <button id="minusQty">−</button>
-            <span id="quantityValue">1</span>
-            <button id="plusQty">+</button>
         </div>
 
-        <div class="quantity-buttons">
-            <button id="cancelTransfer">Cancel</button>
-            <button id="confirmTransfer">Send</button>
+        <div id="quantityModal" class="qty-view" hidden>
+            <div class="sheet-head">
+                <button class="icon-btn" id="cancelTransfer" aria-label="Back to cards"><i class="fas fa-arrow-left"></i></button>
+                <h3 id="quantityCardTitle">Card</h3>
+                <span style="width:40px"></span>
+            </div>
+            <div class="qty-card" id="qtyCardFrame">
+                <img id="quantityCardImage" alt="">
+            </div>
+            <p class="qty-owned" id="qtyOwned"></p>
+            <div class="qty-controls">
+                <button type="button" id="minusQty" class="icon-btn" aria-label="Less"><i class="fas fa-minus"></i></button>
+                <span id="quantityValue">1</span>
+                <button type="button" id="plusQty" class="icon-btn" aria-label="More"><i class="fas fa-plus"></i></button>
+            </div>
+            <button type="button" id="confirmTransfer" class="btn btn-primary btn-lg btn-block">Send card</button>
         </div>
     </div>
 </div>
-        </div>
-    </div>
 
-    <div id="cardViewerModal" class="card-viewer-overlay">
-        <div class="card-viewer-content">
-            <button type="button" id="closeViewerBtn" class="viewer-close-btn"><i class="fas fa-times"></i></button>
-            <div id="enlargedCardContainer"></div>
-        </div>
-    </div>
-
-    <script type="module" src="chat.js"></script>
+<script type="module" src="chat.js"></script>
 </body>
 </html>

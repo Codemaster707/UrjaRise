@@ -2,162 +2,104 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UrjaRise | Profile</title>
-    <link rel="stylesheet" href="user-profile.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Profile · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
+    <link rel="stylesheet" href="user-profile.css">
 </head>
 <body>
- 
-    <div class="app-container">
- 
-        <header class="main-header" id="mainHeader">
-            <button class="back-btn" onclick="window.history.back()">
-                <i class="fas fa-arrow-left"></i>
-            </button>
-            <span class="header-username" id="headerHandleText">@username</span>
-            <div class="header-actions">
-                <button class="add-friend-header-btn" id="addFriendHeaderBtn" style="display:none;">
-                    <i class="fas fa-user-plus"></i>
-                </button>
+<div class="app">
+
+    <header class="topbar" id="topbar">
+        <button class="icon-btn" id="backBtn" aria-label="Go back"><i class="fas fa-arrow-left"></i></button>
+        <div class="topbar-title"><h2 id="headerHandleText">Profile</h2></div>
+        <div class="topbar-actions">
+            <button class="icon-btn" id="shareBtn" aria-label="Share profile"><i class="fas fa-arrow-up-from-bracket"></i></button>
+        </div>
+    </header>
+
+    <section class="profile-card" id="profileHero">
+        <div class="cover" aria-hidden="true">
+            <div class="cover-orb one"></div>
+            <div class="cover-orb two"></div>
+        </div>
+
+        <div class="profile-top">
+            <div class="avatar-wrap">
+                <span class="avatar-ring big-ring"><img id="profileAvatar" class="avatar" style="--size:96px" alt=""></span>
+                <span class="online-dot" id="onlineBadge" hidden></span>
             </div>
-        </header>
- 
-        <div class="profile-hero" id="profileHero">
-            <div class="hero-bg-blur" id="heroBgBlur"></div>
-            <div class="hero-content">
-                <div class="avatar-ring-wrapper">
-                    <div class="avatar-ring" id="avatarRing">
-                        <img id="profileAvatar" src="https://via.placeholder.com/100" alt="Profile">
-                    </div>
-                    <div class="online-badge" id="onlineBadge" style="display:none;"></div>
-                </div>
- 
-                <div class="hero-info">
-                    <h1 class="display-name" id="displayNameEl">Loading...</h1>
-                    <div class="username-chat-row">
-                        <p class="username-handle" id="usernameEl">@username</p>
-                        <button class="inline-chat-btn" id="directChatBtn" title="Send a message" style="display:none;">
-                            <i class="fas fa-comment-alt"></i> Chat
-                        </button>
-                    </div>
-                    <p class="bio-text" id="bioEl"></p>
-                    <div class="goal-chip" id="goalEl" style="display:none;">
-                        <i class="fas fa-bullseye"></i>
-                        <span id="goalText"></span>
-                    </div>
-                </div>
-            </div>
- 
-            <div class="stats-strip">
-                <div class="stat-cell">
-                    <span class="stat-val" id="statPoints">—</span>
-                    <span class="stat-label">⚡ Points</span>
-                </div>
-                <div class="stat-divider"></div>
-                <div class="stat-cell">
-                    <span class="stat-val" id="statRank">—</span>
-                    <span class="stat-label">🏆 Rank</span>
-                </div>
-                <div class="stat-divider"></div>
-                <div class="stat-cell">
-                    <span class="stat-val" id="statStreak">—</span>
-                    <span class="stat-label">🔥 Streak</span>
-                </div>
-                <div class="stat-divider"></div>
-                <div class="stat-cell">
-                    <span class="stat-val" id="statFriends">—</span>
-                    <span class="stat-label">👥 Friends</span>
-                </div>
-            </div>
- 
-            <div class="hero-cta" id="heroCta" style="display:none;">
-                <button class="add-friend-btn" id="addFriendBtn">
-                    <i class="fas fa-user-plus"></i> Add Growth Friend
-                </button>
+            <div class="profile-actions" id="heroCta" hidden>
+                <button class="btn btn-outline btn-sm" id="directChatBtn"><i class="fas fa-comment"></i> Message</button>
+                <button class="btn btn-primary btn-sm" id="addFriendBtn"><i class="fas fa-user-plus"></i> Add friend</button>
             </div>
         </div>
 
-        <!-- CARD VAULT SECTION -->
-        <div class="cards-section" id="cardsSection">
-            <div class="section-header" style="padding: 0 16px; margin-bottom: 12px;">
-                <h3><i class="fas fa-id-card"></i> Card Vault</h3>
-                <span class="cards-count-badge" id="cardsCountBadge">0</span>
-            </div>
-
-            <div class="cards-scroll-grid" id="cardsContainer">
-                <div class="shimmer-card shimmer"></div>
-                <div class="shimmer-card shimmer"></div>
-            </div>
-
-            <div id="emptyCardsMsg" style="display:none;" class="empty-cards-msg">
-                <p>No cards collected yet.</p>
-            </div>
+        <div class="profile-info">
+            <h1 id="displayNameEl"><span class="skeleton sk-line" style="width:160px"></span></h1>
+            <p class="profile-handle"><span id="usernameEl"></span> <span class="presence" id="presenceText"></span></p>
+            <p class="bio" id="bioEl" hidden></p>
+            <div class="goal-chip" id="goalEl" hidden><i class="fas fa-bullseye"></i><span id="goalText"></span></div>
         </div>
- 
-        <div class="friends-section" id="friendsSection" style="display:none;">
-            <div class="section-header">
-                <h3><i class="fas fa-user-group"></i> Growth Friends</h3>
-                <span class="friends-badge" id="friendsBadge">0</span>
-            </div>
-            <div class="friends-scroll-row" id="friendsScrollRow">
-            </div>
+
+        <div class="stats">
+            <div class="stat-cell"><strong id="statPoints">—</strong><span>⚡ Points</span></div>
+            <div class="stat-cell"><strong id="statRank">—</strong><span>🏆 Rank</span></div>
+            <div class="stat-cell"><strong id="statStreak">—</strong><span>🔥 Streak</span></div>
+            <div class="stat-cell"><strong id="statFriends">—</strong><span>👥 Friends</span></div>
         </div>
- 
-        <div class="posts-section">
-            <div class="section-header" style="padding: 0 16px; margin-bottom: 12px;">
-                <h3><i class="fas fa-layer-group"></i> Progress Posts</h3>
-                <span class="posts-count-badge" id="postsCountBadge">0</span>
-            </div>
- 
-            <div id="postsContainer">
-                <div class="shimmer-post shimmer"></div>
-                <div class="shimmer-post shimmer"></div>
-                <div class="shimmer-post shimmer"></div>
-            </div>
- 
-            <div id="emptyPostsMsg" style="display:none;" class="empty-posts-msg">
-                <div class="empty-icon">🚀</div>
-                <p>No progress logged yet.</p>
-                <span>This member hasn't posted anything.</span>
-            </div>
+    </section>
+
+    <section class="section" id="cardsSection">
+        <div class="section-head">
+            <h3><i class="fas fa-layer-group"></i> Card vault <span class="count-pill" id="cardsCountBadge">0</span></h3>
         </div>
- 
-        <nav class="bottom-nav">
-            <a href="leaderboard.html" class="nav-item">
-                <i class="fas fa-trophy"></i>
-                <span>LEADERBOARD</span>
-            </a>
+        <div class="hscroll vault" id="cardsContainer">
+            <div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>
+        </div>
+        <div class="empty mini-empty" id="emptyCardsMsg" hidden>
+            <p>No growth cards collected yet.</p>
+        </div>
+    </section>
 
-            <a href="feed.html" class="nav-item">
-                <i class="fas fa-compass"></i>
-                <span>FEED</span>
-            </a>
+    <section class="section" id="friendsSection" hidden>
+        <div class="section-head">
+            <h3><i class="fas fa-user-group"></i> Growth friends <span class="count-pill" id="friendsBadge">0</span></h3>
+        </div>
+        <div class="hscroll friends-row" id="friendsScrollRow"></div>
+    </section>
 
-            <a href="streak.html" class="nav-item">
-                <i class="fas fa-fire"></i>
-                <span>STREAK</span>
-            </a>
+    <section class="section">
+        <div class="section-head">
+            <h3><i class="fas fa-bolt"></i> Progress posts <span class="count-pill" id="postsCountBadge">0</span></h3>
+        </div>
+        <div class="posts" id="postsContainer">
+            <div class="skeleton sk-post"></div><div class="skeleton sk-post"></div>
+        </div>
+        <div class="empty" id="emptyPostsMsg" hidden>
+            <div class="empty-icon">🚀</div>
+            <h4>No progress logged yet</h4>
+            <p>When they share their wins, you'll see them here.</p>
+        </div>
+    </section>
+</div>
 
-            <div class="nav-item plus-nav">
-                <a href="feed.html" class="plus-circle">
-                    <i class="fas fa-plus"></i>
-                </a>
-            </div>
+<a class="fab" href="feed.html?compose=1" aria-label="Log progress"><i class="fas fa-plus"></i></a>
 
-            <a href="inventory.html" class="nav-item">
-                <i class="fas fa-id-card"></i>
-                <span>INVENTORY</span>
-            </a>
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab"><i class="fas fa-user"></i><span>Profile</span></a>
+</nav>
 
-            <div class="nav-item active">
-                <i class="far fa-user"></i>
-                <span>PROFILE</span>
-            </div>
-        </nav>
- 
-    </div>
- 
-    <script type="module" src="user-profile.js"></script>
+<script type="module" src="user-profile.js"></script>
 </body>
 </html>

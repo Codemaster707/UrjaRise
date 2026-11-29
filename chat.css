@@ -1,1133 +1,142 @@
-/* ========================================================
-   1. GLOBAL SYSTEM ARCHITECTURE VARIABLES & DESIGN TOKENS
-   ======================================================== */
-:root {
-    --page-bg-gradient: linear-gradient(135deg, #f9ce34 0%, #ee2a7b 50%, #6228d7 100%);
-    --chat-bg: #ffffff;
-    --border-color: #f2f2f7;
-    --text-main: #1c1c1e;
-    --text-muted: #8e8e93;
-    --primary: #bc1888; 
-    --primary-hover: #e6683c;
-    --chat-bubble-me: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-    --chat-bubble-them: #f1f0f4;
-    
-    /* Premium Colorful Card Token Channels */
-    --gradient-common: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%);
-    --gradient-uncommon: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    --gradient-rare: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
-    --gradient-epic: linear-gradient(135deg, #da22ff 0%, #9733ee 100%);
-    --gradient-legendary: linear-gradient(135deg, #f1c40f 0%, #f39c12 50%, #d35400 100%);
-    --gradient-mythic: linear-gradient(90deg, #ff0055, #7a00ff, #00e5ff, #ff0055);
-}
+/* UrjaRise — Chat
+   (Before: chat.js rendered .message / .message-bubble but the CSS only
+   styled .msg-wrapper / .msg-bubble, so text messages had no styling.) */
 
-/* ========================================================
-   2. SYSTEM LEVEL DEPLOYMENT LAYOUT RESETS
-   ======================================================== */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+.chat-page { overflow: hidden; }
+.chat {
+    width: 100%; max-width: var(--app-w);
+    height: 100vh; height: 100dvh;
+    margin: 0 auto;
+    display: flex; flex-direction: column;
+    background: var(--bg);
 }
+@media (min-width: 560px) { .chat { border-left: 1px solid var(--border); border-right: 1px solid var(--border); } }
 
-body {
-    background: var(--page-bg-gradient);
-    color: var(--text-main);
-    height: 100vh;
-    width: 100vw;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-}
-
-/* ========================================================
-   3. CONTAINER INTERFACE SHELL MECHANICS
-   ======================================================== */
-.chat-container {
-    width: 100%;
-    max-width: 440px;
-    height: 88vh;
-    max-height: 820px;
-    background-color: var(--chat-bg);
-    border-radius: 32px;
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-@media (max-width: 480px) {
-    .chat-container {
-        height: 100vh;
-        max-height: 100vh;
-        border-radius: 0;
-        border: none;
-    }
-}
-
-/* ========================================================
-   4. CHAT PIPELINE STRUCTURAL HEADER WRAPPER
-   ======================================================== */
 .chat-header {
-    padding: 18px 24px;
-    border-bottom: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background-color: rgba(255, 255, 255, 0.98);
-    position: sticky;
-    top: 0;
-    z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
 }
+.chat-user { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 4px 6px; border-radius: 14px; transition: background .15s; }
+.chat-user:hover { background: var(--surface-2); }
+.chat-avatar { position: relative; flex-shrink: 0; }
+.chat-avatar .online-dot { width: 12px; height: 12px; right: 0; bottom: 0; }
+.chat-user-text { min-width: 0; display: flex; flex-direction: column; }
+.chat-user-text strong { font-size: 0.98rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-text { font-size: 0.74rem; color: var(--text-3); font-weight: 600; }
+.status-text.on { color: #16a34a; }
 
-.icon-btn {
-    background: none;
-    border: none;
-    color: var(--text-main);
-    font-size: 1.25rem;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.2s, cubic-bezier(0.165, 0.84, 0.44, 1);
-}
-
-.icon-btn:hover {
-    background-color: #f2f2f7;
-}
-
-.chat-user-info {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    cursor: pointer;
+/* ---------- Messages ---------- */
+.messages {
     flex: 1;
-    overflow: hidden;
-}
-
-.chat-user-info img {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-    padding: 2.5px;
-    background: var(--page-bg-gradient);
-}
-
-.chat-user-info h3 {
-    font-size: 1rem;
-    font-weight: 650;
-    letter-spacing: -0.2px;
-    color: #000000;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.status-text {
-    font-size: 0.78rem;
-    font-weight: 400;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.user-header-energy-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    margin-left: 6px;
-    background: #f2f2f7;
-    padding: 1.5px 6px;
-    border-radius: 6px;
-    letter-spacing: 0px;
-}
-
-.friendship-status-subline {
-    font-size: 0.72rem;
-    color: #ff5c00;
-    font-weight: 700;
-    margin-top: 1px;
-}
-
-/* ========================================================
-   5. TIMELINE STREAM CONTAINER SECTIONS
-   ======================================================== */
-.messages-container {
-    flex: 1;
-    padding: 24px 20px;
     overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background-color: #fafafa;
+    overscroll-behavior: contain;
+    padding: 16px 14px 8px;
+    display: flex; flex-direction: column;
+    gap: 3px;
+    background:
+        radial-gradient(70% 40% at 100% 0%, var(--bg-glow), transparent 70%),
+        var(--bg);
 }
+.chat-loading { margin: auto; display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 0.88rem; font-weight: 600; }
 
-.chat-loading {
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.88rem;
-    margin-top: 24px;
-    font-weight: 500;
-}
+.day-sep { align-self: center; margin: 14px 0 8px; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 800; color: var(--text-3); letter-spacing: 0.03em; }
 
-.msg-wrapper {
-    display: flex;
-    width: 100%;
-    animation: messageInboundTransition 0.3s cubic-bezier(0.215, 0.610, 0.355, 1) forwards;
-}
+.message { display: flex; flex-direction: column; max-width: 78%; animation: msgIn .28s var(--ease) both; }
+.message.settled { animation: none; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.message-sent { align-self: flex-end; align-items: flex-end; }
+.message-received { align-self: flex-start; align-items: flex-start; }
+.message.group-start { margin-top: 8px; }
 
-@keyframes messageInboundTransition {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.msg-wrapper.me { justify-content: flex-end; }
-.msg-wrapper.them { justify-content: flex-start; }
-
-.msg-bubble {
-    max-width: 75%;
-    padding: 12px 18px;
-    border-radius: 24px;
-    font-size: 0.95rem;
+.message-bubble {
+    padding: 9px 14px;
+    border-radius: 20px;
+    font-size: 0.94rem;
     line-height: 1.45;
+    white-space: pre-wrap;
     word-break: break-word;
+}
+.message-sent .message-bubble { background: var(--brand-grad); color: #fff; box-shadow: 0 8px 18px -12px rgba(255, 80, 20, 0.8); }
+.message-received .message-bubble { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.message-sent:not(.group-end) .message-bubble { border-bottom-right-radius: 7px; }
+.message-sent.group-end .message-bubble { border-bottom-right-radius: 7px; }
+.message-sent:not(.group-start) .message-bubble { border-top-right-radius: 7px; }
+.message-received .message-bubble { border-bottom-left-radius: 7px; }
+.message-received:not(.group-start) .message-bubble { border-top-left-radius: 7px; }
+
+.msg-time { font-size: 0.66rem; color: var(--text-3); font-weight: 600; margin: 3px 6px 0; display: none; align-items: center; gap: 4px; }
+.message.group-end .msg-time { display: inline-flex; }
+.message.is-pending { opacity: .65; }
+
+/* Card messages */
+.card-message {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    max-width: 260px;
+    transition: transform .2s var(--ease);
     position: relative;
+    overflow: hidden;
 }
+.card-message:hover { transform: translateY(-2px); }
+.card-message::before { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, color-mix(in srgb, var(--r) 14%, transparent), transparent 60%); pointer-events: none; }
+.chat-card-img { width: 48px; height: 64px; border-radius: 9px; object-fit: cover; background: #1c1916; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--r) 60%, transparent); flex-shrink: 0; }
+.card-msg-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; }
+.card-msg-info small { font-size: 0.66rem; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.card-msg-info strong { font-size: 0.9rem; font-weight: 800; color: var(--text); }
+.card-msg-info span { font-size: 0.74rem; color: var(--text-2); font-weight: 600; }
 
-.msg-wrapper.me .msg-bubble {
-    background: var(--chat-bubble-me);
-    color: #ffffff;
-    border-bottom-right-radius: 4px;
-    box-shadow: 0 4px 14px rgba(220, 39, 67, 0.18);
+/* Empty chat */
+.chat-empty { margin: auto; text-align: center; padding: 20px; }
+.chat-empty .avatar { margin: 0 auto 12px; box-shadow: 0 0 0 4px var(--surface), 0 14px 30px -12px rgba(0,0,0,.35); }
+.chat-empty h4 { font-size: 1.05rem; font-weight: 800; }
+.chat-empty p { color: var(--text-3); font-size: 0.86rem; margin: 2px 0 16px; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.suggestion { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 0.84rem; font-weight: 700; transition: all .15s; }
+.suggestion:hover { border-color: var(--brand); color: var(--brand-ink); }
+
+/* ---------- Composer ---------- */
+.composer {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px;
+    padding-bottom: calc(10px + var(--safe-b));
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border-top: 1px solid var(--border);
 }
-
-.msg-wrapper.them .msg-bubble {
-    background-color: var(--chat-bg);
-    color: var(--text-main);
-    border-bottom-left-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    border: 1px solid #f2f2f7;
-}
-
-.msg-time {
-    display: block;
-    font-size: 0.68rem;
-    margin-top: 5px;
-    opacity: 0.75;
-    text-align: right;
-    font-weight: 500;
-}
-
-.msg-wrapper.me .msg-time { color: rgba(255, 255, 255, 0.9); }
-.msg-wrapper.them .msg-time { color: var(--text-muted); }
-
-/* ========================================================
-   6. INTERACTIVE CONDUIT INPUT FIELDS AREA
-   ======================================================== */
-.chat-input-area {
-    padding: 16px 20px;
-    border-top: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background-color: var(--chat-bg);
-    position: relative;
-    z-index: 15;
-}
-
-.chat-input-area input {
-    flex: 1;
-    background-color: #f2f2f7;
-    border: 1px solid transparent;
-    border-radius: 24px;
-    padding: 12px 20px;
-    color: var(--text-main);
-    font-size: 0.95rem;
-    outline: none;
-    transition: all 0.25s cubic-bezier(0.2, 1, 0.2, 1);
-}
-
-.chat-input-area input:focus {
-    background-color: #ffffff;
-    border-color: #d1d1d6;
-    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.03);
-}
-
+.composer .input { flex: 1; border-radius: 999px; padding: 11px 18px; }
+.composer-card { border-radius: 50%; color: var(--brand); width: 44px; height: 44px; }
 .send-btn {
-    background: none;
-    color: #007aff;
-    border: none;
-    font-weight: 700;
-    font-size: 1rem;
-    cursor: pointer;
-    padding: 0 6px;
-    transition: color 0.2s, transform 0.1s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.send-btn:hover { color: var(--primary); }
-.send-btn:active { transform: scale(0.92); }
-
-/* Scrollbar Interface Layers */
-.messages-container::-webkit-scrollbar { width: 5px; }
-.messages-container::-webkit-scrollbar-thumb { background: #d1d1d6; border-radius: 12px; }
-
-/* ========================================================
-   7. CHRONO FUTURE MESSAGES CONTAINER SPECIFICATION
-   ======================================================== */
-.future-controls-container {
-    display: flex;
-    gap: 10px;
-    padding: 10px 20px;
-    background: #f8f9fa;
-    border-top: 1px solid var(--border-color);
-    align-items: center;
-    font-size: 0.85rem;
-    flex-wrap: wrap;
-    animation: controlsInbound 0.25s ease-out;
-}
-
-@keyframes controlsInbound {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.future-toggle-label {
-    font-weight: 600;
-    color: #48484a;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-}
-
-.future-dropdown-select {
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid #d1d1d6;
-    font-size: 0.8rem;
-    outline: none;
-    background-color: white;
-    color: var(--text-main);
-    font-weight: 500;
-}
-
-.future-date-picker {
-    padding: 4px 8px;
-    border-radius: 8px;
-    border: 1px solid #d1d1d6;
-    font-size: 0.8rem;
-    background-color: white;
-    color: var(--text-main);
-}
-
-/* Rendered Future Cards In Context Timeline Shell */
-.future-card-unlocked-bubble {
-    background: #fff5ef;
-    border: 1.5px dashed #ff5c00;
-    border-radius: 20px;
-    padding: 14px 18px;
-    max-width: 82%;
-    text-align: center;
-    box-shadow: 0 4px 14px rgba(255, 92, 0, 0.08);
-    margin: 8px auto;
-}
-
-.future-card-header-badge {
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #ff5c00;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    margin-bottom: 3px;
-}
-
-.future-card-timestamp-sub {
-    font-size: 0.7rem;
-    color: #8e8e93;
-    margin-bottom: 8px;
-    font-weight: 500;
-}
-
-.future-card-text-body {
-    font-size: 0.95rem;
-    color: #2c2c2e;
-    font-style: italic;
-    line-height: 1.5;
-    font-weight: 500;
-}
-
-.future-card-footer-time {
-    font-size: 0.68rem;
-    color: #aeaea3;
-    margin-top: 6px;
-    text-align: right;
-    font-weight: 400;
-}
-
-/* ========================================================
-   8. COMPREHENSIVE GLASSMORPHISM ITEM SELECTION VAULT
-   ======================================================== */
-.card-btn {
-    background: none;
-    border: none;
-    font-size: 1.5rem;
-    cursor: pointer;
-    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.card-btn:hover {
-    transform: scale(1.18) rotate(8deg);
-}
-
-.inventory-subtitle {
-    font-size: 0.85rem;
-    color: #636366;
-    margin-top: 3px;
-    font-weight: 500;
-}
-
-.card-qty-tag {
-    font-size: 0.68rem;
-    background: rgba(255, 255, 255, 0.25);
-    padding: 3px 10px;
-    border-radius: 10px;
-    margin-top: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    border: 1px solid rgba(255,255,255,0.15);
-}
-
-.not-friend-popup {
-    position: fixed;
-    top: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-30px);
-    background: linear-gradient(135deg, #ff5e62, #ff9966);
-    color: white;
-    padding: 14px 28px;
-    border-radius: 50px;
-    box-shadow: 0 12px 30px rgba(255, 94, 98, 0.35);
-    display: none;
-    align-items: center;
-    gap: 12px;
-    z-index: 2000;
-    opacity: 0;
-    font-weight: 600;
-    font-size: 0.92rem;
-    border: 1.5px solid rgba(255, 255, 255, 0.4);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.not-friend-popup.show {
-    display: flex;
-    animation: popupSpringInbound 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.35) forwards;
-}
-
-@keyframes popupSpringInbound {
-    to { transform: translateX(-50%) translateY(0); opacity: 1; }
-}
-
-.popup-content {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-}
-
-#closePopupBtn {
-    background: none;
-    border: none;
-    color: white;
-    cursor: pointer;
-    font-size: 1rem;
-    margin-left: auto;
-    opacity: 0.8;
-}
-#closePopupBtn:hover { opacity: 1; }
-
-/* High Visibility Frosted Translucent Light Overlays */
-.card-modal-overlay, .card-viewer-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(242, 242, 247, 0.4);
-    backdrop-filter: blur(20px) saturate(190%);
-    -webkit-backdrop-filter: blur(20px) saturate(190%);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 9999;
-}
-
-.card-modal-content {
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    width: 95%;
-    max-width: 500px;
-    height: 75vh;
-    border-radius: 36px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 35px 80px rgba(0, 0, 0, 0.1);
-    animation: modalScaleSpring 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes modalScaleSpring {
-    from { transform: scale(0.88); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-
-.card-modal-header {
-    padding: 22px 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-    background: rgba(255, 255, 255, 0.6);
-}
-
-.card-modal-header h2 {
-    color: #000000;
-    font-weight: 800;
-    font-size: 1.35rem;
-    letter-spacing: -0.4px;
-}
-
-/* Optimized Inventory Grid Layer */
-.card-grid {
-    padding: 16px;
-    overflow-y: auto;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    background: rgba(255, 255, 255, 0.2);
-}
-
-.inventory-card {
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 16px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.03);
-    transition: transform 0.2s cubic-bezier(0.2, 1, 0.2, 1);
-}
-
-.inventory-card:hover {
-    transform: translateY(-2px);
-}
-
-.inventory-card img {
-    width: 55px;
-    height: 55px;
-    object-fit: cover;
-    border-radius: 12px;
-    margin-bottom: 6px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-}
-
-.card-details {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    margin-bottom: 6px;
-    width: 100%;
-}
-
-.card-rarity {
-    font-size: 0.65rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    background: linear-gradient(45deg, #ee2a7b, #6228d7);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.card-id {
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: #1c1c1e;
-    letter-spacing: -0.2px;
-}
-
-.card-qty {
-    font-size: 0.65rem;
-    color: var(--text-muted);
-    font-weight: 600;
-}
-
-.transfer-init-btn {
-    width: 100%;
-    background: linear-gradient(135deg, #ee2a7b 0%, #bc1888 100%);
-    color: #ffffff;
-    border: none;
-    padding: 6px 0;
-    border-radius: 8px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(188, 24, 136, 0.2);
-    transition: opacity 0.2s;
-}
-
-.transfer-init-btn:hover {
-    opacity: 0.9;
-}
-
-/* ========================================================
-   9. IMMERSIVE COLORFUL COLLECTIBLE DEFINITIONS
-   ======================================================== */
-.growth-card {
-    position: relative;
-    border-radius: 24px;
-    padding: 24px 16px;
-    text-align: center;
-    cursor: pointer;
-    color: #ffffff;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
-    transition: transform 0.28s cubic-bezier(0.2, 1, 0.2, 1), box-shadow 0.28s cubic-bezier(0.2, 1, 0.2, 1);
-}
-
-.growth-card:hover {
-    transform: translateY(-6px) scale(1.02);
-}
-
-/* Radial Shimmer Reflective Surface Overlays */
-.card-shimmer-surface {
-    position: absolute;
-    top: -60%;
-    left: -60%;
-    width: 150%;
-    height: 250%;
-    background: linear-gradient(55deg, transparent 30%, rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.4) 55%, transparent 70%);
-    transform: rotate(30deg);
-    pointer-events: none;
-    opacity: 0;
-}
-
-.growth-card:hover .card-shimmer-surface {
-    opacity: 1;
-    left: 130%;
-    transition: left 0.95s cubic-bezier(0.3, 0, 0.1, 1);
-}
-
-/* Card Gradient Layout Sets */
-.rarity-common {
-    background: var(--gradient-common);
-    box-shadow: 0 8px 22px rgba(74, 0, 224, 0.25);
-}
-.rarity-uncommon {
-    background: var(--gradient-uncommon);
-    box-shadow: 0 8px 22px rgba(56, 239, 125, 0.3);
-}
-.rarity-rare {
-    background: var(--gradient-rare);
-    box-shadow: 0 8px 22px rgba(0, 114, 255, 0.3);
-}
-.rarity-epic {
-    background: var(--gradient-epic);
-    box-shadow: 0 10px 26px rgba(151, 51, 238, 0.35);
-}
-.rarity-legendary {
-    background: var(--gradient-legendary);
-    box-shadow: 0 12px 30px rgba(243, 156, 18, 0.4);
-}
-
-/* Cosmic Dynamic Render Logic For Mythic Assets */
-.rarity-mythic {
-    background: var(--gradient-mythic);
-    background-size: 400% 400%;
-    animation: mythicCosmicFlow 5s ease infinite;
-    box-shadow: 0 12px 32px rgba(122, 0, 255, 0.45);
-    border: 2px solid #ffffff;
-}
-
-@keyframes mythicCosmicFlow {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
-
-.card-mascot {
-    font-size: 3.5rem;
-    margin-bottom: 8px;
-    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
-}
-
-.card-name {
-    font-weight: 800;
-    font-size: 1.05rem;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-    letter-spacing: -0.1px;
-}
-
-.card-badge {
-    background: rgba(0, 0, 0, 0.22);
-    padding: 3px 10px;
-    border-radius: 14px;
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    margin-top: 8px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* ========================================================
-   10. CHAT FEED COMPACT DATA DISPLAY OBJECTS
-   ======================================================== */
-.msg-wrapper .mini-growth-card {
-    padding: 14px 16px;
-    width: 200px;
-    border-radius: 20px;
-    cursor: pointer;
-    text-align: center;
-    color: #ffffff;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 2px;
-    border: 1.5px solid rgba(255, 255, 255, 0.25);
-    transition: transform 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
-}
-
-.msg-wrapper .mini-growth-card:hover {
-    transform: translateY(-4px) scale(1.03);
-}
-
-.mini-card-glow {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
-    pointer-events: none;
-}
-
-.msg-wrapper .mini-growth-card .mini-mascot {
-    font-size: 2.5rem;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
-}
-
-.msg-wrapper .mini-growth-card .mini-name {
-    font-size: 0.92rem;
-    font-weight: 800;
-    margin-top: 5px;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.msg-wrapper .mini-growth-card .msg-time {
-    opacity: 0.85;
-    margin-top: 10px;
-    display: block;
-    color: rgba(255, 255, 255, 0.95);
-    font-weight: 600;
-}
-
-/* ========================================================
-   11. MEMORY VIEWER OVERLAY CANVAS IMPLEMENTATION
-   ======================================================== */
-.card-viewer-content {
-    position: relative;
-    width: 88%;
-    max-width: 370px;
-    animation: modalScaleSpring 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-}
-
-.viewer-close-btn {
-    position: absolute;
-    top: -45px;
-    right: 0;
-    background: none;
-    border: none;
-    color: #1c1c1e;
-    font-size: 2rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s;
-}
-.viewer-close-btn:hover { transform: scale(1.1); }
-
-.enlarged-card {
-    padding: 40px 24px;
-    border-radius: 32px;
-    text-align: center;
-    color: #ffffff;
-    box-shadow: 0 35px 70px rgba(0, 0, 0, 0.25);
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    position: relative;
-    overflow: hidden;
-}
-
-.enlarged-shimmer-overlay {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
-    pointer-events: none;
-}
-
-.enlarged-card .mascot {
-    font-size: 5.8rem;
-    margin-bottom: 16px;
-    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25));
-    animation: mascotFloatingIdle 4s ease-in-out infinite;
-}
-
-@keyframes mascotFloatingIdle {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-10px) scale(1.02); }
-}
-
-.enlarged-card .title {
-    font-size: 2rem;
-    font-weight: 900;
-    margin-bottom: 8px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-    letter-spacing: -0.4px;
-}
-
-.enlarged-card .message {
-    font-size: 1.15rem;
-    font-style: italic;
-    background: rgba(0, 0, 0, 0.16);
-    padding: 20px;
-    border-radius: 18px;
-    margin: 24px 0;
-    line-height: 1.5;
-    font-weight: 500;
-    border-left: 4px solid rgba(255,255,255,0.4);
-    text-align: left;
-}
-
-.enlarged-card .meta {
-    font-size: 0.85rem;
-    opacity: 0.9;
-    font-weight: 500;
-    letter-spacing: 0.1px;
-}
-/* ========================================================
-   12. GROWTH CARD INVENTORY LAYOUT FIXES
-   ======================================================== */
-.inventory-card {
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-}
-
-.inventory-card img {
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 12px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-}
-
-.card-details {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-}
-
-.card-rarity {
-    font-size: 0.65rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 2px 8px;
-    border-radius: 20px;
-    color: #fff;
-    background: var(--gradient-common);
-}
-.card-rarity.uncommon { background: var(--gradient-uncommon); }
-.card-rarity.rare { background: var(--gradient-rare); }
-.card-rarity.epic { background: var(--gradient-epic); }
-.card-rarity.legendary { background: var(--gradient-legendary); }
-.card-rarity.mythic { background: var(--gradient-mythic); }
-
-.card-id {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--text-main);
-}
-
-.card-qty {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    font-weight: 500;
-}
-
-.transfer-init-btn {
-    width: 100%;
-    padding: 8px;
-    border: none;
-    background: var(--chat-bubble-me);
-    color: #ffffff;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: transform 0.1s ease, opacity 0.2s;
-}
-
-.transfer-init-btn:hover {
-    opacity: 0.9;
-}
-
-.transfer-init-btn:active {
-    transform: scale(0.96);
-}
-
-.inventory-empty {
-    grid-column: span 2;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    margin-top: 20px;
-}
-
-/* ========================================================
-   13. QUANTITY MODAL PERFECT RESPONSIVE OVERLAY
-   ======================================================== */
-.quantity-modal {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-    animation: modalScaleSpring 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-.quantity-box {
-    background: #ffffff;
-    border-radius: 28px;
-    padding: 24px;
-    width: 85%;
-    max-width: 320px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.12);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    max-height: 90%;
-    overflow-y: auto;
-}
-
-.quantity-box h3 {
-    font-size: 1.1rem;
-    font-weight: 800;
-    margin-bottom: 14px;
-    color: #000000;
-    letter-spacing: -0.2px;
-    text-align: center;
-}
-
-/* Constrains the overflowing image perfectly */
-#quantityCardImage {
-    width: 130px;
-    height: 130px;
-    object-fit: cover;
-    border-radius: 16px;
-    margin-bottom: 18px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-}
-
-.quantity-controls {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-    margin-bottom: 22px;
-}
-
-.quantity-controls button {
-    width: 38px;
-    height: 38px;
+    width: 44px; height: 44px; flex-shrink: 0;
     border-radius: 50%;
-    border: 1px solid #e5e5ea;
-    background: #f2f2f7;
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: var(--text-main);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.2s, transform 0.1s;
-    user-select: none;
+    display: grid; place-items: center;
+    background: var(--brand-grad); color: #fff;
+    box-shadow: var(--shadow-brand);
+    transition: transform .2s var(--spring), opacity .2s, filter .2s;
 }
+.send-btn:disabled { filter: grayscale(1); opacity: .35; box-shadow: none; cursor: default; }
+.send-btn:not(:disabled):active { transform: scale(.9); }
 
-.quantity-controls button:hover {
-    background-color: #d1d1d6;
-}
-.quantity-controls button:active {
-    transform: scale(0.92);
-}
+/* ---------- Card sheet ---------- */
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 6px; }
+.card-grid .gcard { padding-bottom: 10px; }
+.gcard-owned { font-size: 0.66rem; color: rgba(255,255,255,.7); font-weight: 700; }
+.inventory-empty { grid-column: 1 / -1; }
 
-#quantityValue {
-    font-size: 1.6rem;
-    font-weight: 750;
-    min-width: 32px;
-    text-align: center;
-    color: var(--text-main);
-}
-
-.quantity-buttons {
-    display: flex;
-    gap: 12px;
-    width: 100%;
-}
-
-.quantity-buttons button {
-    flex: 1;
-    padding: 12px;
-    border-radius: 14px;
-    font-size: 0.95rem;
-    font-weight: 700;
-    cursor: pointer;
-    border: none;
-    transition: opacity 0.2s, transform 0.1s;
-}
-
-#cancelTransfer {
-    background-color: #f2f2f7;
-    color: #48484a;
-}
-#cancelTransfer:hover {
-    background-color: #e5e5ea;
-}
-
-#confirmTransfer {
-    background: var(--chat-bubble-me);
-    color: #ffffff;
-}
-#confirmTransfer:hover {
-    opacity: 0.95;
-}
-#confirmTransfer:active {
-    transform: scale(0.97);
-}
-#confirmTransfer:disabled {
-    background: var(--text-muted);
-    cursor: not-allowed;
-    opacity: 0.5;
-}
-/* ========================================================
-   14. FIX FOR SENT CARDS IN THE CHAT FEED (PREVENT ENLARGING)
-   ======================================================== */
-.message-bubble.card-message {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    background: #ffffff !important; /* Keep a clean container background */
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    border-radius: 18px;
-    max-width: 250px; /* Constrain overall message width */
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-}
-
-/* Force the image to stay small and fully visible inside the chat bubble */
-.chat-card-img {
-    width: 50px !important;
-    height: 50px !important;
-    min-width: 50px;
-    min-height: 50px;
-    object-fit: contain; /* Ensures the full card image is visible without truncation */
-    border-radius: 8px;
-    background-color: #f2f2f7; /* Subtle backdrop fill */
-    border: 1px solid rgba(0, 0, 0, 0.04);
-}
-
-/* Refine text alignment inside the chat bubble cards */
-.card-msg-info {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: left;
-    overflow: hidden;
-}
-
-.card-msg-info strong {
-    font-size: 0.88rem;
-    color: #1c1c1e;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.card-msg-info span {
-    font-size: 0.75rem;
-    color: #8e8e93;
-    font-weight: 500;
-    margin-top: 2px;
-}
-
-/* Alignment corrections for sent vs received chat bubbles containing cards */
-.message-sent .message-bubble.card-message {
-    align-self: flex-end;
-    border-bottom-right-radius: 4px;
-}
-
-.message-received .message-bubble.card-message {
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
-}
-
-/* ========================================================
-   15. REFINEMENT FOR THE INVENTORY TAB GRID IMAGES
-   ======================================================== */
-.inventory-card img {
-    width: 60px !important;       /* Explicit compact width */
-    height: 60px !important;      /* Explicit compact height */
-    object-fit: contain;          /* Displays full asset profile without cropping */
-    background-color: #fafafa;
-    border-radius: 10px;
-    margin-bottom: 4px;
-    border: 1px solid rgba(0, 0, 0, 0.04);
-    display: block;
-}
+.qty-view { display: flex; flex-direction: column; align-items: center; }
+.qty-view .sheet-head { width: 100%; }
+.qty-view .sheet-head h3 { flex: 1; text-align: center; }
+.qty-card { width: 150px; border-radius: 16px; padding: 6px; background: linear-gradient(160deg, #24201c, #12100e); box-shadow: 0 24px 40px -18px color-mix(in srgb, var(--r) 90%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--r) 60%, transparent); }
+.qty-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 11px; }
+.qty-owned { margin-top: 12px; font-size: 0.84rem; color: var(--text-3); font-weight: 600; }
+.qty-controls { display: flex; align-items: center; gap: 24px; margin: 14px 0 20px; }
+.qty-controls .icon-btn { width: 46px; height: 46px; border-radius: 50%; }
+#quantityValue { font-size: 2rem; font-weight: 800; min-width: 48px; text-align: center; letter-spacing: -0.03em; }

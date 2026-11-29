@@ -1,401 +1,104 @@
-:root  {
-     --primary: #111111;
-     --accent: #FF5C00;
-     --bg-gradient: #ffffff;
-     --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
-     --glass: rgba(255, 255, 255, 0.85);
-     --gold: #FFD700;
-     --silver: #C0C0C0;
-     --bronze: #CD7F32;
+/* UrjaRise — Leaderboard */
 
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+/* ---------- Podium ---------- */
+.podium {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    align-items: end;
+    gap: 10px;
+    margin: 8px 16px 0;
+    padding: 26px 12px 0;
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(120% 90% at 50% 0%, var(--brand-soft-2), transparent 60%),
+        var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    min-height: 260px;
 }
-
- *  {
-     box-sizing: border-box;
-     -webkit-tap-highlight-color: transparent;
-
+.podium-spot { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; cursor: pointer; }
+.podium-spot.skeleton-spot { cursor: default; }
+.podium-avatar { position: relative; margin-bottom: 8px; }
+.podium-avatar .avatar { border: 3px solid var(--surface); box-shadow: 0 0 0 3px var(--medal), 0 14px 26px -12px rgba(0,0,0,.4); transition: transform .25s var(--spring); }
+.podium-spot:hover .podium-avatar .avatar { transform: translateY(-3px); }
+.podium-medal {
+    position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--medal); color: #fff;
+    font-size: 0.72rem; font-weight: 800;
+    border: 2.5px solid var(--surface);
 }
-
- body  {
-     margin: 0;
-     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-     background: white repeating-linear-gradient( 135deg, rgba(255, 0, 122, 0.035) 0px, rgba(255, 0, 122, 0.035) 12px, transparent 12px, transparent 24px, rgba(224, 36, 36, 0.035) 24px, rgba(224, 36, 36, 0.035) 36px, transparent 36px, transparent 48px, rgba(255, 92, 0, 0.035) 48px, rgba(255, 92, 0, 0.035) 60px, transparent 60px, transparent 72px );
-     background-attachment: fixed;
-     display: flex;
-     justify-content: center;
-     min-height: 100vh;
-
-}
-
- .app-container  {
-     width: 100%;
-     max-width: 480px;
-     background: var(--bg-gradient);
-     min-height: 100vh;
-     position: relative;
-     padding-bottom: 100px;
-     box-shadow: 0 0 40px rgba(0, 0, 0, 0.03);
-     display: flex;
-     flex-direction: column;
-
-}
-
-/* Header UI Elements */ .main-header  {
-     display: flex;
-     align-items: center;
-     padding: 20px;
-     background: var(--glass);
-     backdrop-filter: blur(15px);
-     position: sticky;
-     top: 0;
-     z-index: 100;
-     border-bottom: 1px solid rgba(0,0,0,0.05);
-     gap: 16px;
-
-}
-
- .main-header h2  {
-     margin: 0;
-     font-size: 1.3rem;
-     font-weight: 800;
-     flex: 1;
-     display: flex;
-     align-items: center;
-     gap: 8px;
-
-}
-
- .main-header h2 i  {
-     color: var(--accent);
-
-}
-
-/* Podium Graphics Layout Structure (Top 3) */ .podium-container  {
-     display: grid;
-     grid-template-columns: repeat(3, 1fr);
-     align-items: flex-end;
-     gap: 10px;
-     padding: 30px 20px 20px;
-     background: linear-gradient(180deg, rgba(255,92,0,0.03) 0%, transparent 100%);
-     border-bottom: 1px solid rgba(0,0,0,0.02);
-
-}
-
- .podium-spot  {
-     display: flex;
-     flex-direction: column;
-     align-items: center;
-     text-align: center;
-     position: relative;
-
-}
-
- .podium-spot .avatar-wrapper  {
-     position: relative;
-     margin-bottom: 10px;
-
-}
-
- .podium-spot img  {
-     width: 65px;
-     height: 65px;
-     border-radius: 50%;
-     object-fit: cover;
-     border: 3px solid #fff;
-     box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-
-}
-
- .podium-spot.rank-1 img  {
-     width: 85px;
-     height: 85px;
-     border-color: var(--gold);
-     box-shadow: 0 10px 25px rgba(255,215,0,0.25);
-
-}
-
- .podium-spot.rank-2 img  {
-     border-color: var(--silver);
-
-}
-
- .podium-spot.rank-3 img  {
-     border-color: var(--bronze);
-
-}
-
- .crown  {
-     position: absolute;
-     top: -18px;
-     left: 50%;
-     transform: translateX(-50%) rotate(-5deg);
-     font-size: 1.4rem;
-     color: var(--gold);
-     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
-
-}
-
- .badge  {
-     position: absolute;
-     bottom: 6px;
-     left: 50%;
-     transform: translateX(-50%);
-     width: 22px;
-     height: 22px;
-     border-radius: 50%;
-     color: white;
-     font-size: 0.75rem;
-     font-weight: 800;
-     display: flex;
-     align-items: center;
-     justify-content: center;
-     box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-
-}
-
- .rank-1 .badge  {
-     background: var(--gold);
-     color: #000;
-
-}
-
- .rank-2 .badge  {
-     background: var(--silver);
-
-}
-
- .rank-3 .badge  {
-     background: var(--bronze);
-
-}
-
- .podium-name  {
-     font-size: 0.85rem;
-     font-weight: 700;
-     color: var(--primary);
-     max-width: 110px;
-     white-space: nowrap;
-     overflow: hidden;
-     text-overflow: ellipsis;
-     margin: 2px 0;
-
-}
-
- .rank-1 .podium-name  {
-     font-size: 0.95rem;
-     font-weight: 800;
-
-}
-
- .podium-points  {
-     font-size: 0.8rem;
-     font-weight: 800;
-     color: var(--accent);
-     display: flex;
-     align-items: center;
-     gap: 3px;
-
-}
-
-/* Adjust layout injection sorting sequence visually */ .podium-container .rank-2  {
-     order: 1;
-
-}
-
- .podium-container .rank-1  {
-     order: 2;
-     padding-bottom: 15px;
-
-}
-
- .podium-container .rank-3  {
-     order: 3;
-
-}
-
-/* Content List (Ranks 4-10) */ .rankings-list  {
-     padding: 10px 16px;
-     display: flex;
-     flex-direction: column;
-     gap: 12px;
-     flex: 1;
-
-}
-
- .ranking-row  {
-     display: flex;
-     align-items: center;
-     background: white;
-     padding: 14px 18px;
-     border-radius: 20px;
-     box-shadow: var(--card-shadow);
-     border: 1px solid #f0f2f5;
-     transition: transform 0.2s;
-
-}
-
- .ranking-row:hover  {
-     transform: translateY(-2px);
-
-}
-
- .row-rank  {
-     font-size: 0.95rem;
-     font-weight: 800;
-     color: #999;
-     width: 30px;
-
-}
-
- .ranking-row img  {
-     width: 40px;
-     height: 40px;
-     border-radius: 50%;
-     object-fit: cover;
-     margin-right: 14px;
-     border: 1px solid #eee;
-
-}
-
- .row-details  {
-     flex: 1;
-
-}
-
- .row-name  {
-     font-size: 0.9rem;
-     font-weight: 700;
-     color: var(--primary);
-     margin: 0 0 2px 0;
-
-}
-
- .row-username  {
-     font-size: 0.75rem;
-     color: #777;
-     margin: 0;
-
-}
-
- .row-points  {
-     font-size: 0.95rem;
-     font-weight: 800;
-     color: var(--primary);
-     display: flex;
-     align-items: center;
-     gap: 4px;
-
-}
-
- .row-points span  {
-     color: var(--accent);
-
-}
-
-/* Shimmer Skeletal Loader Styling */ .shimmer  {
-     background: linear-gradient(90deg, #f0f0f0 25%, #f7f7f7 50%, #f0f0f0 75%);
-     background-size: 200% 100%;
-     animation: loadingShimmer 1.5s infinite;
-
-}
-
- @keyframes loadingShimmer  {
-     0%  {
-     background-position: 200% 0;
-
-}
-
- 100%  {
-     background-position: -200% 0;
-
-}
-
-}
-
- .shimmer-loader-box  {
-     padding: 20px;
-     display: flex;
-     flex-direction: column;
-     gap: 12px;
-
-}
-
- .shimmer-row  {
-     height: 68px;
-     border-radius: 20px;
-     width: 100%;
-
-}
-
-/* Bottom Navigation Bar Styles Layout */
-.bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
+.crown { position: absolute; top: -24px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 1.4rem; color: var(--gold); filter: drop-shadow(0 3px 6px rgba(245, 179, 1, .5)); animation: float 3s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateX(-50%) rotate(-8deg) translateY(-4px); } }
+.podium-name { margin-top: 6px; font-size: 0.84rem; font-weight: 800; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.podium-pts { font-size: 0.78rem; font-weight: 800; color: var(--brand-ink); margin-bottom: 10px; }
+.pedestal {
     width: 100%;
-    max-width: 500px;
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-
-    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-
-    border-top: 1px solid rgba(0,0,0,0.05);
-
-    z-index: 100;
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--medal) 30%, var(--surface)) 0%, color-mix(in srgb, var(--medal) 8%, var(--surface)) 100%);
+    border: 1px solid color-mix(in srgb, var(--medal) 35%, transparent);
+    border-bottom: none;
+    display: grid; place-items: start center;
+    padding-top: 10px;
+    font-size: 1.5rem; font-weight: 800;
+    color: color-mix(in srgb, var(--medal) 80%, var(--text));
 }
-.nav-item {
-    flex: 1;
+.rank-1 { --medal: var(--gold); }
+.rank-2 { --medal: var(--silver); }
+.rank-3 { --medal: var(--bronze); }
+.rank-1 .pedestal { height: 104px; }
+.rank-2 .pedestal { height: 74px; }
+.rank-3 .pedestal { height: 56px; }
+.podium-spot.is-me .podium-name::after { content: " (you)"; color: var(--brand-ink); }
 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.sk-avatar { width: 64px; height: 64px; border-radius: 50%; margin-bottom: 14px; }
+.sk-avatar.big { width: 84px; height: 84px; }
+.sk-pedestal { width: 100%; border-radius: 16px 16px 0 0; }
 
-    gap: 4px;
-
-    color: #a0a0a0;
-    text-decoration: none;
-
-    font-size: 0.65rem;
-    font-weight: 700;
-
+/* ---------- List ---------- */
+.rank-list { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 0; }
+.sk-row { height: 66px; border-radius: 18px; }
+.rank-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
+    transition: transform .15s var(--ease), box-shadow .2s;
+    animation: fadeUp .4s var(--ease) both;
 }
+.rank-row:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.rank-row.is-me { border-color: var(--brand); background: linear-gradient(90deg, var(--brand-soft), var(--surface) 70%); }
+.rank-pos { width: 28px; text-align: center; font-size: 0.92rem; font-weight: 800; color: var(--text-3); flex-shrink: 0; }
+.rank-pts { font-size: 0.92rem; font-weight: 800; white-space: nowrap; }
+.rank-pts small { color: var(--brand); font-size: 0.85rem; }
+.you-chip { font-size: 0.6rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--brand); color: #fff; margin-left: 6px; vertical-align: 2px; }
 
-.nav-item.active { color: var(--primary); }
-
-.nav-item i { font-size: 1.2rem; }
-
-.plus-nav {
-    position: relative;
-    top: -18px;
+/* ---------- Your rank bar ---------- */
+.my-rank {
+    position: fixed;
+    left: 50%; transform: translateX(-50%);
+    bottom: calc(10px + var(--tabbar-h) + 10px + var(--safe-b));
+    width: min(calc(100% - 20px), calc(var(--app-w) - 20px));
+    z-index: 79;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: var(--shadow-lg);
+    animation: fadeUp .4s var(--ease) both;
 }
-.plus-circle {
-    width: 56px;
-    height: 56px;
-
-    background: var(--primary);
-
-    border-radius: 50%;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    color: white;
-
-    font-size: 1.4rem;
-
-    border: 4px solid white;
-
-    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-
-    transition: transform 0.2s;
-}
-
-.plus-circle:hover { transform: scale(1.05); }
+.my-rank-pos { font-size: 1.05rem; font-weight: 800; min-width: 44px; }
+.my-rank-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.my-rank-text strong { font-size: 0.88rem; font-weight: 800; }
+.my-rank-text span { font-size: 0.74rem; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-rank-pts { font-weight: 800; font-size: 0.9rem; color: var(--brand-2); }
+body.has-my-rank .app { padding-bottom: calc(var(--tabbar-h) + 110px + var(--safe-b)); }

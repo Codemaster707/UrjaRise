@@ -2,160 +2,166 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UrjaRise Feed</title>
-    <link rel="stylesheet" href="feed.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Feed · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="icon" type="image/png" href="Favicon.png">
+    <link rel="stylesheet" href="urja.css">
+    <link rel="stylesheet" href="feed.css">
 </head>
 <body>
+<div class="app">
 
-    <div class="app-container">
-        <header class="main-header">
-            <div class="user-avatar-small">
-                <img id="headerProfilePhoto"
-                alt="Profile">
-            </div>
-            <div class="header-center">
-                <h3 id="greetingText">Loading...</h3>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <p id="headerUsername" style="margin: 0;">@username</p>
-                    <div id="viewFriendsTrigger" style="display: flex; align-items: center; gap: 4px; background: rgba(0, 176, 116, 0.1); color: #00b074; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">
-                        <i class="fas fa-user-group"></i> <span id="headerFriendsCount">0</span> Growth Friends
-                    </div>
-                </div>
-                
-                <div class="urja-points-box">
-                    <span>⚡ Urja Points</span>
-                    <h4 id="headerUrjaPoints">0</h4>
-                </div>
-            </div>
-            
-            <div class="header-actions">
-                <a href="search bar.html" class="header-icon-btn" title="Search">
-                    <i class="fas fa-search"></i>
-                </a>
-
-                <div class="notification-wrapper">
-                    <button id="notificationBtn" class="header-icon-btn" title="Messages" style="position: relative;">
-                        <i class="fas fa-paper-plane"></i>
-                        <span id="notificationBadge" class="notification-badge hidden">0</span>
-                    </button>
-                    
-                    <div id="notificationPopup" class="notification-popup hidden">
-                        <div class="popup-arrow"></div>
-                        <div class="popup-header">
-                            <h4>Direct Messages</h4>
-                        </div>
-                        <div id="popupContainer" class="popup-container">
-                            <div class="popup-loading">Checking updates...</div>
-                        </div>
-                    </div>
-                </div>
-
-                <button id="logoutBtn" class="header-icon-btn logout-btn-small" title="Log Out">
-                    <i class="fas fa-sign-out-alt"></i>
+    <header class="topbar" id="topbar">
+        <a href="profile.html" class="avatar-ring" aria-label="My profile">
+            <img id="headerProfilePhoto" class="avatar" style="--size:40px" alt="">
+        </a>
+        <div class="topbar-title">
+            <p id="greetingText">Welcome back</p>
+            <h1 id="headerName">&nbsp;</h1>
+        </div>
+        <div class="topbar-actions">
+            <a href="search%20bar.html" class="icon-btn" aria-label="Search people"><i class="fas fa-magnifying-glass"></i></a>
+            <div class="notif-wrap">
+                <button id="notificationBtn" class="icon-btn" aria-label="Messages" aria-haspopup="true">
+                    <i class="fas fa-paper-plane"></i>
+                    <span id="notificationBadge" class="badge hidden">0</span>
                 </button>
+                <div id="notificationPopup" class="popover hidden" role="dialog" aria-label="Messages">
+                    <div class="popover-head">
+                        <h4>Messages</h4>
+                        <span class="chip chip-brand" id="notifCountChip">0 new</span>
+                    </div>
+                    <div id="popupContainer" class="popover-body"></div>
+                </div>
             </div>
-        </header>
+            <button id="logoutBtn" class="icon-btn icon-btn-danger" aria-label="Log out"><i class="fas fa-arrow-right-from-bracket"></i></button>
+        </div>
+    </header>
 
-        <div class="filter-scroll">
-            <button class="filter-pill active" data-category="all">🚀 Everything</button>
-            <button class="filter-pill" data-category="study">📚 Study</button>
-            <button class="filter-pill" data-category="fitness">💪 Fitness</button>
-            <button class="filter-pill" data-category="coding">💻 Coding</button>
-            <button class="filter-pill" data-category="goals">🎯 Goals</button>
-            <button class="filter-pill" data-category="reading">📖 Reading</button>
-            <button class="filter-pill" data-category="creative">🎨 Creative</button>
-            <button class="filter-pill" data-category="mindfulness">🧘 Mindfulness</button>
+    <section class="hero">
+        <div class="stat-grid">
+            <div class="stat stat-brand">
+                <span class="stat-label">⚡ Urja points</span>
+                <strong id="headerUrjaPoints">—</strong>
+            </div>
+            <a href="streak.html" class="stat">
+                <span class="stat-label">🔥 Streak</span>
+                <strong><span id="headerStreak">—</span> <small>days</small></strong>
+            </a>
+            <button class="stat" id="viewFriendsTrigger" type="button">
+                <span class="stat-label">👥 Friends</span>
+                <strong id="headerFriendsCount">—</strong>
+            </button>
         </div>
 
-        <div id="feedPostsContainer">
-            <div class="shimmer-loader"></div>
+        <div class="today-card" id="todayCard" hidden>
+            <div class="today-icon" id="todayIcon">🔥</div>
+            <div class="today-text">
+                <strong id="todayTitle"></strong>
+                <span id="todaySub"></span>
+            </div>
+            <button class="btn btn-primary btn-sm" id="todayCta" type="button">Log now</button>
         </div>
+    </section>
 
-    <nav class="bottom-nav">
+    <nav class="filter-scroll hscroll" aria-label="Filter by category">
+        <button class="filter-pill active" data-category="all">🚀 Everything</button>
+        <button class="filter-pill" data-category="study">📚 Study</button>
+        <button class="filter-pill" data-category="fitness">💪 Fitness</button>
+        <button class="filter-pill" data-category="coding">💻 Coding</button>
+        <button class="filter-pill" data-category="goals">🎯 Goals</button>
+        <button class="filter-pill" data-category="reading">📖 Reading</button>
+        <button class="filter-pill" data-category="creative">🎨 Creative</button>
+        <button class="filter-pill" data-category="mindfulness">🧘 Mindfulness</button>
+    </nav>
 
-    <a href="leaderboard.html" class="nav-item">
-        <i class="fas fa-trophy"></i>
-        <span>LEADERBOARD</span>
-    </a>
+    <main class="feed" id="feedPostsContainer" aria-live="polite">
+        <div class="skeleton post-skeleton"></div>
+        <div class="skeleton post-skeleton"></div>
+        <div class="skeleton post-skeleton"></div>
+    </main>
 
-    <div class="nav-item active">
-        <i class="fas fa-compass"></i>
-        <span>FEED</span>
+    <div class="empty" id="feedEmpty" hidden>
+        <div class="empty-icon">🚀</div>
+        <h4 id="feedEmptyTitle">Nothing here yet</h4>
+        <p id="feedEmptyText">Be the first to log progress in this category.</p>
+        <button class="btn btn-primary" data-compose type="button"><i class="fas fa-plus"></i> Log progress</button>
     </div>
+</div>
 
-    <a href="streak.html" class="nav-item">
-        <i class="fas fa-fire"></i>
-        <span>STREAK</span>
-    </a>
+<button class="fab" id="openPostModalBtn" aria-label="Log progress"><i class="fas fa-plus"></i></button>
 
-    <div class="nav-item plus-nav" id="openPostModalBtn">
-        <div class="plus-circle">
-            <i class="fas fa-plus"></i>
-        </div>
-    </div>
-    <a href="inventory.html" class="nav-item" style="color: inherit; text-decoration: none;">
-        <i class="fas fa-id-card"></i>
-        <span>INVENTORY</span>
-    </a>
-    <a href="profile.html" class="nav-item">
-        <i class="far fa-user"></i>
-        <span>PROFILE</span>
-    </a>
-
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab active" aria-current="page"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab"><i class="fas fa-user"></i><span>Profile</span></a>
 </nav>
 
-    <div id="friendsDrawerOverlay" class="drawer-overlay" style="display: none;">
-        <div class="friends-drawer-card">
-            <div class="drawer-header">
-                <h4>Growth Connections</h4>
-                <button id="closeFriendsDrawerBtn" class="drawer-close-x">&times;</button>
+<!-- Friends sheet -->
+<div id="friendsDrawerOverlay" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <div>
+                <h3 id="friendsTitle">Growth friends</h3>
+                <p>People who keep you consistent</p>
             </div>
-            
-            <div id="incomingRequestsSection" class="drawer-sub-section" style="display: none;">
-                <h5>Inbound Invites</h5>
-                <div id="incomingRequestsContainerList" class="drawer-items-stack"></div>
+            <button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="sheet-body">
+            <div id="incomingRequestsSection" class="friends-group" hidden>
+                <h5>Friend requests <span class="count-pill" id="requestsCount">0</span></h5>
+                <div id="incomingRequestsContainerList" class="friends-stack"></div>
             </div>
-            
-            <div class="drawer-sub-section">
-                <h5>My Friends</h5>
-                <div id="activeFriendsContainerList" class="drawer-items-stack"></div>
+            <div class="friends-group">
+                <h5>My friends</h5>
+                <div id="activeFriendsContainerList" class="friends-stack"></div>
             </div>
         </div>
     </div>
+</div>
 
-    <div id="postModal" class="modal-overlay">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h3>Log Progress</h3>
-                <button class="close-btn" id="closePostModal">&times;</button>
+<!-- Composer sheet -->
+<div id="postModal" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <div>
+                <h3 id="composerTitle">Log today's progress</h3>
+                <p id="composerSub">Your first log each day earns ⚡ 8 points</p>
             </div>
-            <div class="modal-body">
-                <div class="input-group">
-                    <label>What did you accomplish today?</label>
-                    <textarea id="postDescription" rows="5" placeholder="Share your progress, achievement, or learning..." required></textarea>
-                </div>
-
-                <div class="input-group">
-                    <label>Category</label>
-                    <select id="postCategory" class="premium-select">
-                        <option value="study">📚 Study</option>
-                        <option value="fitness">💪 Fitness</option>
-                        <option value="coding">💻 Coding</option>
-                        <option value="goals">🎯 Goals</option>
-                        <option value="reading">📖 Reading</option>
-                        <option value="creative">🎨 Creative</option>
-                        <option value="mindfulness">🧘 Mindfulness</option>
-                    </select>
-                </div>
-                
-                <button id="submitPost" class="submit-post-btn">Post Progress</button>
+            <button class="icon-btn" data-close-sheet id="closePostModal" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="sheet-body">
+            <div class="field">
+                <label class="label" for="postDescription">What did you accomplish?</label>
+                <textarea id="postDescription" class="textarea" maxlength="1000" placeholder="e.g. Solved 5 DSA problems and revised graphs for 1 hour…"></textarea>
+                <div class="field-foot"><span id="charCount">0 / 1000</span></div>
             </div>
+            <div class="field">
+                <span class="label">Category</span>
+                <div class="cat-grid" id="postCategory" role="radiogroup">
+                    <label><input type="radio" name="postCategory" value="study" checked><span>📚 Study</span></label>
+                    <label><input type="radio" name="postCategory" value="fitness"><span>💪 Fitness</span></label>
+                    <label><input type="radio" name="postCategory" value="coding"><span>💻 Coding</span></label>
+                    <label><input type="radio" name="postCategory" value="goals"><span>🎯 Goals</span></label>
+                    <label><input type="radio" name="postCategory" value="reading"><span>📖 Reading</span></label>
+                    <label><input type="radio" name="postCategory" value="creative"><span>🎨 Creative</span></label>
+                    <label><input type="radio" name="postCategory" value="mindfulness"><span>🧘 Mindful</span></label>
+                </div>
+            </div>
+            <button id="submitPost" class="btn btn-primary btn-lg btn-block" type="button">Post progress</button>
         </div>
     </div>
+</div>
 
-    <script type="module" src="feed.js"></script>
+<script type="module" src="feed.js"></script>
 </body>
 </html>

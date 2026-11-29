@@ -2,67 +2,58 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UrjaRise Leaderboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Leaderboard · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
     <link rel="stylesheet" href="leaderboard.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="Favicon.png"> 
 </head>
 <body>
-
-    <div class="app-container">
-        <header class="main-header">
-            <h2><i class="fas fa-trophy"></i> Global Leaderboard</h2>
-        </header>
-
-        <div class="podium-container" id="podiumContainer" style="display: none;"></div>
-
-        <div class="rankings-list" id="rankingsList">
-            <div class="shimmer-loader-box" id="shimmerLoader">
-                <div class="shimmer-row shimmer"></div>
-                <div class="shimmer-row shimmer"></div>
-                <div class="shimmer-row shimmer"></div>
-                <div class="shimmer-row shimmer"></div>
-                <div class="shimmer-row shimmer"></div>
-            </div>
+<div class="app">
+    <header class="topbar" id="topbar">
+        <div class="topbar-title">
+            <h1>Leaderboard</h1>
+            <p>Top Urja earners · updates live</p>
         </div>
+        <span class="chip chip-brand"><span class="live-dot"></span> Live</span>
+    </header>
 
-        <nav class="bottom-nav">
+    <section class="podium" id="podiumContainer" aria-label="Top three">
+        <div class="podium-spot skeleton-spot"><div class="skeleton sk-avatar"></div><div class="skeleton sk-pedestal" style="height:70px"></div></div>
+        <div class="podium-spot skeleton-spot"><div class="skeleton sk-avatar big"></div><div class="skeleton sk-pedestal" style="height:100px"></div></div>
+        <div class="podium-spot skeleton-spot"><div class="skeleton sk-avatar"></div><div class="skeleton sk-pedestal" style="height:54px"></div></div>
+    </section>
 
-    <div class="nav-item active">
-        <i class="fas fa-trophy"></i>
-        <span>LEADERBOARD</span>
+    <section class="rank-list" id="rankingsList" aria-label="Rankings">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+    </section>
+</div>
+
+<div class="my-rank" id="myRank" hidden>
+    <span class="my-rank-pos" id="myRankPos">#—</span>
+    <img class="avatar" id="myRankAvatar" style="--size:36px" alt="">
+    <div class="my-rank-text">
+        <strong>Your rank</strong>
+        <span id="myRankGap"></span>
     </div>
+    <span class="my-rank-pts" id="myRankPts">⚡ 0</span>
+</div>
 
-    <a href="feed.html" class="nav-item">
-        <i class="fas fa-compass"></i>
-        <span>FEED</span>
-    </a>
-
-    <a href="streak.html" class="nav-item">
-        <i class="fas fa-fire"></i>
-        <span>STREAK</span>
-    </a>
-
-    <div class="nav-item plus-nav">
-        <a href="feed.html" class="plus-circle">
-            <i class="fas fa-plus"></i>
-        </a>
-    </div>
-
-    <a href="inventory.html" class="nav-item">
-        <i class="fas fa-id-card"></i>
-        <span>INVENTORY</span>
-    </a>
-
-    <a href="profile.html" class="nav-item">
-        <i class="far fa-user"></i>
-        <span>PROFILE</span>
-    </a>
-
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab active" aria-current="page"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab"><i class="fas fa-user"></i><span>Profile</span></a>
 </nav>
-    </div>
 
-    <script type="module" src="leaderboard.js"></script>
+<script type="module" src="leaderboard.js"></script>
 </body>
 </html>

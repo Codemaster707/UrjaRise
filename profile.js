@@ -1,312 +1,287 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
+// UrjaRise — My profile + edit profile
 import {
-    getAuth,
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-import {
-    getFirestore,
-    doc,
-    setDoc,
-    getDoc
+    doc, getDocs, setDoc, updateDoc, collection, query, where, limit, onSnapshot,
+    getCountFromServer, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+    auth, db, requireAuth, startPresence, escapeHTML, displayName, handle, setAvatar, avatarImg,
+    effectiveStreak, formatNumber, formatDate, timeAgo, categoryTag,
+    cardImage, cardNumber, rarityKey, rarityLabel, rarityRank, CARD_FALLBACK,
+    getProfiles, toast, confirmDialog, celebrate, openSheet, closeSheet, openImageViewer
+} from "./urja-core.js";
 
-// ======================
-// FIREBASE CONFIG
-// ======================
+const $ = (id) => document.getElementById(id);
+const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;
 
-const firebaseConfig = {
-    apiKey: "AIzaSyDKuxeqnc0hrqcb8ISBfWiuqIUmAgSFxFQ",
-    authDomain: "urjarise-auth.firebaseapp.com",
-    projectId: "urjarise-auth",
-    storageBucket: "urjarise-auth.firebasestorage.app",
-    messagingSenderId: "293342690348",
-    appId: "1:293342690348:web:a830c623dfa57b130c6589"
-};
+let me = null;
+let data = null;
+let authPhoto = null;
+let setupMode = false;
+let lastRankPoints = null;
 
-const app = initializeApp(firebaseConfig);
+window.addEventListener("scroll", () => $("topbar").classList.toggle("is-scrolled", scrollY > 4), { passive: true });
 
-const auth = getAuth(app);
-const db = getFirestore(app);
+/* ---------------- Boot ---------------- */
+requireAuth(async (user) => {
+    me = user;
+    // Reload so the Google photo is available right after first sign-in.
+    try { await user.reload(); } catch { /* offline is fine */ }
+    const fresh = auth.currentUser || user;
+    authPhoto = fresh.photoURL || fresh.providerData?.find((p) => p.providerId === "google.com")?.photoURL || null;
 
-// ======================
-// PARTICLE BACKGROUND
-// ======================
-
-const canvas = document.getElementById("particle-canvas");
-const ctx = canvas.getContext("2d");
-
-let particles = [];
-
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-
-class Particle {
-
-    constructor() {
-        this.reset();
-    }
-
-    reset() {
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
-        this.size = Math.random() * 2.5 + 1;
-        this.speedX = (Math.random() - 0.5) * 0.5;
-        this.speedY = (Math.random() - 0.5) * 0.5;
-        this.opacity = Math.random() * 0.5 + 0.3;
-    }
-
-    update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-
-        if (this.x < 0 || this.x > canvas.width) {
-            this.speedX *= -1;
-        }
-
-        if (this.y < 0 || this.y > canvas.height) {
-            this.speedY *= -1;
-        }
-    }
-
-    draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${this.opacity})`;
-        ctx.fill();
-    }
-}
-
-function initParticles() {
-    resizeCanvas();
-    particles = [];
-    for (let i = 0; i < 70; i++) {
-        particles.push(new Particle());
-    }
-}
-
-function animateParticles() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles.forEach(p => {
-        p.update();
-        p.draw();
-    });
-    requestAnimationFrame(animateParticles);
-}
-
-initParticles();
-animateParticles();
-
-window.addEventListener("resize", initParticles);
-
-// ======================
-// UI ELEMENTS
-// ======================
-
-const usernameInput    = document.getElementById("username-input");
-const displayNameInput = document.getElementById("display-name-input");
-const bioInput         = document.getElementById("bio-input");
-const goalInput        = document.getElementById("goal-input");
-const saveBtn          = document.querySelector(".save-button");
-const profileAvatar    = document.getElementById("profile-avatar");
-const defaultAvatar    = document.getElementById("default-avatar");
-
-// ======================
-// CHARACTER COUNTERS
-// ======================
-
-function updateCounter(input, counterId, max) {
-    const counter = document.getElementById(counterId);
-    if (!input || !counter) return;
-    const length = input.value.length;
-    counter.textContent = `${length}/${max}`;
-    counter.style.color = length >= max ? "#ff512f" : "#999";
-}
-
-bioInput.addEventListener("input", () => updateCounter(bioInput, "bio-counter", 300));
-goalInput.addEventListener("input", () => updateCounter(goalInput, "goal-counter", 250));
-
-// ======================
-// AUTO RESIZE
-// ======================
-
-function autoResize(textarea) {
-    textarea.style.height = "auto";
-    textarea.style.height = textarea.scrollHeight + "px";
-}
-
-bioInput.addEventListener("input", () => autoResize(bioInput));
-goalInput.addEventListener("input", () => autoResize(goalInput));
-
-// ======================
-// SHOW PROFILE PHOTO
-// ======================
-
-function showPhoto(url) {
-
-    if (!url || url.trim() === "") {
-        showDefaultAvatar();
-        return;
-    }
-
-    profileAvatar.src = url;
-    profileAvatar.style.display = "block";
-    profileAvatar.style.opacity = "1";
-    defaultAvatar.style.display = "none";
-
-    profileAvatar.onerror = () => {
-        console.warn("Failed to load photo:", url);
-        showDefaultAvatar();
-    };
-}
-
-
-function showDefaultAvatar() {
-    profileAvatar.style.display = "none";
-    defaultAvatar.style.display = "flex";
-}
-
-// ======================
-// LOAD USER DATA
-// ======================
-
-onAuthStateChanged(auth, async (user) => {
-
-    if (!user) {
-        window.location.href = "auth.html";
-        return;
-    }
-
-    // Reload to ensure photoURL is fully resolved
-    // (fixes race condition on first sign-in)
-    try {
-        await user.reload();
-    } catch (e) {
-        console.warn("Could not reload user:", e);
-    }
-
-    const freshUser = auth.currentUser;
-
-    // Check providerData first — this is the most reliable source
-    // for Google profile photos
-    let photoURL = freshUser.photoURL || null;
-
-    if (!photoURL && freshUser.providerData && freshUser.providerData.length > 0) {
-        const googleProvider = freshUser.providerData.find(
-            p => p.providerId === "google.com"
-        );
-        if (googleProvider && googleProvider.photoURL) {
-            photoURL = googleProvider.photoURL;
-        }
-    }
-
-    // Load Firestore data
-    let firestorePhotoURL = null;
-
-    try {
-
-        const userRef  = doc(db, "users", freshUser.uid);
-        const userSnap = await getDoc(userRef);
-
-        if (userSnap.exists()) {
-
-            const data = userSnap.data();
-
-            usernameInput.value    = data.username || "";
-            displayNameInput.value = data.displayName || freshUser.displayName || "";
-            bioInput.value         = data.bio || "";
-            goalInput.value        = data.goal || "";
-
-            updateCounter(bioInput, "bio-counter", 300);
-            updateCounter(goalInput, "goal-counter", 250);
-            autoResize(bioInput);
-            autoResize(goalInput);
-
-            // Only use Firestore photo as fallback if it's a real URL
-            if (data.photoURL && data.photoURL.trim() !== "") {
-                firestorePhotoURL = data.photoURL;
+    startPresence(user.uid);
+    let first = true;
+    onSnapshot(doc(db, "users", user.uid), (snap) => {
+        data = snap.exists() ? snap.data() : null;
+        render();
+        if (first) {
+            first = false;
+            // Keep the stored photo in sync with Google (used on posts/leaderboard).
+            if (data && authPhoto && data.photoURL !== authPhoto) {
+                updateDoc(snap.ref, { photoURL: authPhoto }).catch(() => {});
             }
+            loadCards();
+            loadFriends();
+            loadPosts();
+            if (!data || !data.username) openEditor(true);
         }
-
-    } catch (error) {
-        console.error("Error loading profile:", error);
-    }
-
-    // Priority: Auth providerData > Auth photoURL > Firestore photoURL
-    const resolvedPhotoURL = photoURL || firestorePhotoURL;
-
-    console.log("Resolved photo URL:", resolvedPhotoURL); // Debug — remove after confirming fix
-console.log("Auth photoURL:", freshUser.photoURL);
-console.log("Provider data:", freshUser.providerData);
-console.log("Firestore photoURL:", firestorePhotoURL);
-console.log("Resolved photoURL:", resolvedPhotoURL);
-    showPhoto(resolvedPhotoURL);
+    }, (err) => {
+        console.error("Profile load failed:", err);
+        toast("Couldn't load your profile. Check your connection.", { type: "error" });
+    });
 });
 
-// ======================
-// SAVE PROFILE
-// ======================
+/* ---------------- Render ---------------- */
+function render() {
+    const d = data || {};
+    const name = displayName({ displayName: d.displayName || me.displayName, username: d.username });
+    const photo = d.photoURL || authPhoto;
+    setAvatar($("profile-avatar"), photo, name);
+    setAvatar($("editAvatar"), photo, name);
+    $("nameEl").textContent = name;
+    $("handleEl").textContent = d.username ? handle(d) : "Pick a username to get started";
+    $("topHandle").textContent = d.username ? handle(d) : "New member";
+
+    $("bioEl").hidden = !d.bio;
+    $("bioEl").textContent = d.bio || "";
+    $("goalEl").hidden = !d.goal;
+    $("goalText").textContent = d.goal || "";
+    $("completeHint").hidden = !!(d.bio && d.goal) || !d.username;
+
+    $("display-points").textContent = formatNumber(d.urjaPoints);
+    $("display-streak").textContent = effectiveStreak(d);
+    loadRank(d.urjaPoints || 0);
+}
+
+async function loadRank(pts) {
+    if (pts === lastRankPoints) return;
+    lastRankPoints = pts;
+    const el = $("display-rank");
+    if (!pts) { el.textContent = "—"; return; }
+    try {
+        const c = await getCountFromServer(query(collection(db, "users"), where("urjaPoints", ">", pts)));
+        const rank = c.data().count + 1;
+        el.innerHTML = rank <= 3 ? `<span class="medal-${rank}">${["🥇", "🥈", "🥉"][rank - 1]} #${rank}</span>` : `#${formatNumber(rank)}`;
+    } catch (err) { console.error(err); el.textContent = "—"; }
+}
+
+async function loadCards() {
+    const row = $("cardsRow");
+    try {
+        const snap = await getDocs(collection(db, "users", me.uid, "cards"));
+        const cards = snap.docs.map((d) => ({ docId: d.id, ...d.data() })).filter((c) => (c.quantity ?? 1) > 0);
+        $("cardsCount").textContent = cards.reduce((n, c) => n + (c.quantity || 1), 0);
+        if (!cards.length) { row.replaceChildren(); $("cardsEmpty").hidden = false; return; }
+        cards.sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || Number(cardNumber(a.id ?? a.docId)) - Number(cardNumber(b.id ?? b.docId)));
+        row.innerHTML = cards.slice(0, 12).map((c) => {
+            const id = c.id ?? c.docId;
+            const r = rarityKey(c.rarity);
+            return `
+                <button class="gcard rarity-${r}" data-img="${escapeHTML(cardImage(id))}" data-cap="#${escapeHTML(cardNumber(id))} · ${rarityLabel(r)}">
+                    ${(c.quantity || 1) > 1 ? `<span class="gcard-qty">×${c.quantity}</span>` : ""}
+                    <img class="gcard-img" src="${escapeHTML(cardImage(id))}" data-fallback="${CARD_FALLBACK}" alt="Card #${escapeHTML(cardNumber(id))}" loading="lazy">
+                    <span class="gcard-meta"><span class="gcard-id">#${escapeHTML(cardNumber(id))}</span><span class="rarity-pill">${rarityLabel(r)}</span></span>
+                </button>`;
+        }).join("");
+    } catch (err) {
+        console.error(err);
+        row.innerHTML = `<p class="muted">Couldn't load your cards.</p>`;
+    }
+}
+$("cardsRow").addEventListener("click", (e) => {
+    const c = e.target.closest(".gcard");
+    if (c) openImageViewer(c.dataset.img, escapeHTML(c.dataset.cap));
+});
+
+async function loadFriends() {
+    try {
+        const snap = await getDocs(collection(db, "users", me.uid, "growthFriends"));
+        $("friendsCount").textContent = snap.size;
+        if (snap.empty) return;
+        const profiles = (await getProfiles(snap.docs.map((d) => d.id))).filter(Boolean);
+        $("friendsSection").hidden = false;
+        $("friendsRow").innerHTML = profiles.map((p) => `
+            <a class="friend-bubble" href="user-profile.html?uid=${encodeURIComponent(p.uid)}">
+                ${avatarImg(p.photoURL, displayName(p), "avatar", 56)}
+                <span>${escapeHTML(displayName(p))}</span>
+            </a>`).join("");
+    } catch (err) { console.error(err); }
+}
+
+async function loadPosts() {
+    const list = $("postsList");
+    try {
+        const snap = await getDocs(query(collection(db, "posts"), where("uid", "==", me.uid)));
+        const posts = snap.docs.map((d) => d.data())
+            .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        $("postsCount").textContent = posts.length;
+        $("display-posts").textContent = posts.length;
+        if (!posts.length) { list.replaceChildren(); $("postsEmpty").hidden = false; return; }
+        list.innerHTML = posts.slice(0, 30).map((p, i) => `
+            <article class="mini-post" style="animation-delay:${Math.min(i, 8) * 40}ms">
+                ${categoryTag(p.category)}
+                <p>${escapeHTML(p.description || "")}</p>
+                <div class="mini-post-foot">
+                    <span title="${escapeHTML(formatDate(p.createdAt))}">${escapeHTML(timeAgo(p.createdAt))}</span>
+                    ${p.pointsAwarded > 0 || p.pointsAwarded === undefined ? `<span class="chip chip-brand">⚡ +${p.pointsAwarded ?? 8}</span>` : ""}
+                </div>
+            </article>`).join("");
+    } catch (err) {
+        console.error(err);
+        list.innerHTML = `<p class="muted">Couldn't load your posts.</p>`;
+        $("display-posts").textContent = "—";
+    }
+}
+
+/* ---------------- Edit sheet ---------------- */
+const sheet = $("editSheet");
+const uIn = $("username-input");
+const nameIn = $("display-name-input");
+const bioIn = $("bio-input");
+const goalIn = $("goal-input");
+const hint = $("usernameHint");
+const saveBtn = $("saveBtn");
+let usernameOk = true;
+let checkTimer = null;
+let checkToken = 0;
+
+function openEditor(isSetup = false) {
+    setupMode = isSetup;
+    const d = data || {};
+    $("editTitle").textContent = isSetup ? "Welcome to UrjaRise 👋" : "Edit profile";
+    $("editSub").textContent = isSetup ? "Set up your profile to join the community" : "This is how the community sees you";
+    $("editClose").hidden = isSetup;
+    saveBtn.innerHTML = isSetup ? `<i class="fas fa-rocket"></i> Start my journey` : `<i class="fas fa-check"></i> Save profile`;
+    uIn.value = d.username || "";
+    nameIn.value = d.displayName || me.displayName || "";
+    bioIn.value = d.bio || "";
+    goalIn.value = d.goal || "";
+    updateCounters();
+    validateUsername(true);
+    openSheet(sheet);
+}
+
+$("editProfileBtn").addEventListener("click", () => openEditor(false));
+$("completeHint").addEventListener("click", () => openEditor(false));
+sheet.addEventListener("click", (e) => {
+    if (setupMode) return; // first-time setup can't be dismissed
+    if (e.target === sheet || e.target.closest("[data-close-sheet]")) closeSheet(sheet);
+});
+
+function updateCounters() {
+    $("bio-counter").textContent = `${bioIn.value.length}/300`;
+    $("goal-counter").textContent = `${goalIn.value.length}/250`;
+}
+bioIn.addEventListener("input", updateCounters);
+goalIn.addEventListener("input", updateCounters);
+
+function setHint(text, cls = "") {
+    hint.className = `field-hint ${cls}`;
+    hint.innerHTML = text;
+    uIn.classList.toggle("is-bad", cls === "bad");
+}
+
+// Before: any username was accepted — empty, duplicates, spaces, anything.
+function validateUsername(immediate = false) {
+    clearTimeout(checkTimer);
+    const v = uIn.value.trim();
+    const current = (data?.username || "").toLowerCase();
+    usernameOk = false;
+    if (!v) { setHint("3–20 characters: letters, numbers, _ and ."); return; }
+    if (!USERNAME_RE.test(v)) { setHint(`<i class="fas fa-circle-xmark"></i> Use 3–20 letters, numbers, _ or . (no spaces)`, "bad"); return; }
+    if (v.toLowerCase() === current) { usernameOk = true; setHint(`<i class="fas fa-circle-check"></i> This is your username`, "ok"); return; }
+    setHint(`<span class="spinner" style="width:12px;height:12px"></span> Checking availability…`);
+    const token = ++checkToken;
+    checkTimer = setTimeout(async () => {
+        try {
+            const s = await getDocs(query(collection(db, "users"), where("username", "==", v.toLowerCase()), limit(1)));
+            if (token !== checkToken) return;
+            const taken = s.docs.some((d) => d.id !== me.uid);
+            usernameOk = !taken;
+            setHint(taken ? `<i class="fas fa-circle-xmark"></i> @${escapeHTML(v.toLowerCase())} is taken` : `<i class="fas fa-circle-check"></i> @${escapeHTML(v.toLowerCase())} is available`, taken ? "bad" : "ok");
+        } catch (err) {
+            console.error(err);
+            usernameOk = true; // don't block saving if the check itself fails
+            setHint("Couldn't check availability right now");
+        }
+    }, immediate ? 0 : 400);
+}
+uIn.addEventListener("input", () => validateUsername());
 
 saveBtn.addEventListener("click", async () => {
+    const username = uIn.value.trim().toLowerCase();
+    const displayNameV = nameIn.value.trim();
+    if (!USERNAME_RE.test(username)) { validateUsername(true); uIn.focus(); toast("Please choose a valid username.", { type: "error" }); return; }
+    if (!usernameOk) { uIn.focus(); toast("That username isn't available.", { type: "error" }); return; }
+    if (!displayNameV) { nameIn.focus(); toast("Please add your display name.", { type: "error" }); return; }
 
-    const user = auth.currentUser;
-
-    if (!user) {
-        alert("Please login again");
-        return;
-    }
-
-    const originalHTML = saveBtn.innerHTML;
-
-    saveBtn.innerHTML  = `<i class="fa-solid fa-circle-notch fa-spin"></i> Saving...`;
-    saveBtn.disabled   = true;
-
-    // Get the freshest photoURL at save time — check providerData first
-    let latestPhotoURL = user.photoURL || null;
-
-    if (!latestPhotoURL && user.providerData && user.providerData.length > 0) {
-        const googleProvider = user.providerData.find(
-            p => p.providerId === "google.com"
-        );
-        if (googleProvider && googleProvider.photoURL) {
-            latestPhotoURL = googleProvider.photoURL;
-        }
-    }
-
+    const label = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = `<span class="spinner"></span> Saving…`;
+    const isNew = !data;
     try {
+        await setDoc(doc(db, "users", me.uid), {
+            username,
+            displayName: displayNameV,
+            bio: bioIn.value.trim(),
+            goal: goalIn.value.trim(),
+            email: me.email || "",
+            lastUpdated: serverTimestamp(),
+            ...(authPhoto ? { photoURL: authPhoto } : {}),
+            // Brand-new accounts get clean starting stats.
+            ...(isNew ? { urjaPoints: 0, currentStreak: 0, bestStreak: 0, totalLogs: 0, createdAt: serverTimestamp() } : {})
+        }, { merge: true });
 
-        await setDoc(
-            doc(db, "users", user.uid),
-            {
-                username:    usernameInput.value.trim(),
-                displayName: displayNameInput.value.trim(),
-                bio:         bioInput.value.trim(),
-                goal:        goalInput.value.trim(),
-                email:       user.email || "",
-                lastUpdated: new Date().toISOString(),
-
-                // Only write photoURL if we actually have one —
-                // never overwrite a valid URL with an empty string
-                ...(latestPhotoURL ? { photoURL: latestPhotoURL } : {})
-            },
-            { merge: true }
-        );
-
-        saveBtn.innerHTML        = `<i class="fa-solid fa-check"></i> Profile Saved!`;
-        saveBtn.style.background = "linear-gradient(90deg, #2ecc71, #27ae60)";
-
-        setTimeout(() => {
-            window.location.href = "feed.html";
-        }, 1500);
-
-    } catch (error) {
-
-        console.error(error);
-        alert("Failed to save profile.");
-        saveBtn.innerHTML = originalHTML;
-        saveBtn.disabled  = false;
+        if (setupMode) {
+            setupMode = false;
+            closeSheet(sheet);
+            celebrate({ emoji: "🚀", title: `Welcome, ${displayNameV.split(" ")[0]}!`, subtitle: "Log your first progress to start a streak" });
+            setTimeout(() => (location.href = "feed.html"), 1800);
+        } else {
+            closeSheet(sheet);
+            toast("Profile saved", { type: "success" });
+        }
+    } catch (err) {
+        console.error(err);
+        toast("Couldn't save your profile. Please try again.", { type: "error" });
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = label;
     }
+});
+
+/* ---------------- Share & logout ---------------- */
+$("shareBtn").addEventListener("click", async () => {
+    const url = new URL(`user-profile.html?uid=${encodeURIComponent(me.uid)}`, location.href).href;
+    try {
+        if (navigator.share) await navigator.share({ title: "My UrjaRise profile", url });
+        else { await navigator.clipboard.writeText(url); toast("Profile link copied", { type: "success" }); }
+    } catch { /* cancelled */ }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+    if (!(await confirmDialog({ title: "Log out of UrjaRise?", message: "Your streak keeps counting — come back tomorrow!", confirmText: "Log out", danger: true }))) return;
+    try { await updateDoc(doc(db, "users", me.uid), { isOnline: false }); } catch { /* ignore */ }
+    await signOut(auth);
 });

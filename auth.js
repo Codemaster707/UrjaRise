@@ -4,9 +4,7 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     GoogleAuthProvider,
-    signInWithPopup,
-    signInWithRedirect,
-    getRedirectResult,
+    signInWithPopup,        // Changed from Redirect
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -34,20 +32,10 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
+// Optional: Add these for better UX
 provider.setCustomParameters({
-    prompt: "select_account"
+    prompt: 'select_account'
 });
-
-// ======================
-// APPILIX ENVIRONMENT DETECTION
-// ======================
-// Appilix injects a global `appilix` object into every page it loads
-// (documented at https://appilix.com/docs/javascript-bridge-overview).
-// This is a first-party signal, not user-agent sniffing, so it won't
-// misfire for normal Chrome/Edge/Safari visitors on the real website.
-function isInsideAppilixApp() {
-    return typeof window.appilix !== "undefined";
-}
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -85,14 +73,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ======================
-    // POST-LOGIN REDIRECT HANDLER (with loop protection)
+    // REDIRECT HANDLER (with loop protection)
     // ======================
     let isRedirecting = false;
 
     const handleRedirect = async (user) => {
         if (!user || isRedirecting) return;
-
-        isRedirecting = true; // Prevent multiple redirects
+        
+        isRedirecting = true;   // Prevent multiple redirects
 
         try {
             const userDoc = await getDoc(doc(db, "users", user.uid));
@@ -109,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // ======================
-    // EMAIL LOGIN / SIGNUP (unchanged)
+    // EMAIL LOGIN / SIGNUP
     // ======================
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -137,61 +125,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ======================
-    // GOOGLE LOGIN
-    // Uses signInWithPopup on normal browsers, signInWithRedirect
-    // when running inside the Appilix app (see explanation above code)
+    // GOOGLE LOGIN - Using Popup (Fixed)
     // ======================
-    const setGoogleBtnLoading = (loading) => {
-        googleBtn.disabled = loading;
-        googleBtn.innerHTML = loading
-            ? `<span>Connecting...</span>`
-            : `
-                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg">
-                <span>Continue with Google</span>
-            `;
-    };
-
     googleBtn.addEventListener("click", async () => {
-        setGoogleBtnLoading(true);
-
         try {
-            if (isInsideAppilixApp()) {
-                // Inside the Appilix WebView: signInWithPopup() opens the
-                // consent screen as ANOTHER embedded WebView, which Google
-                // blocks outright (disallowed_useragent). signInWithRedirect()
-                // performs a full top-level navigation instead, which is what
-                // lets Appilix's WebView hand the page off to the real system
-                // browser IF the domains below are excluded in the Appilix
-                // dashboard (see Section D). The result is picked back up by
-                // getRedirectResult() below once the user returns to this page.
-                await signInWithRedirect(auth, provider);
-                // Page is navigating away — nothing more runs here.
-                return;
-            }
+            googleBtn.disabled = true;
+            googleBtn.innerHTML = `<span>Connecting...</span>`;
 
-            // Normal desktop/mobile browser: popup works fine.
             const result = await signInWithPopup(auth, provider);
             console.log("Google Sign-In successful:", result.user);
+
+            // No need to manually redirect here — onAuthStateChanged will handle it
         } catch (error) {
             console.error("Google Sign-In Error:", error);
             alert(error.message || "Google sign in failed");
-            setGoogleBtnLoading(false);
+        } finally {
+            googleBtn.disabled = false;
+            googleBtn.innerHTML = `
+                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg">
+                <span>Continue with Google</span>
+            `;
         }
     });
-
-    // Picks up the result after a signInWithRedirect() round trip.
-    // Runs harmlessly (resolves with null) on every normal page load too.
-    getRedirectResult(auth)
-        .then((result) => {
-            if (result && result.user) {
-                console.log("Google Sign-In (redirect) successful:", result.user);
-                // onAuthStateChanged below will fire and handle routing.
-            }
-        })
-        .catch((error) => {
-            console.error("Google Sign-In (redirect) Error:", error);
-            alert(error.message || "Google sign in failed");
-        });
 
     // ======================
     // AUTH STATE LISTENER

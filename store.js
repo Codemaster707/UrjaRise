@@ -1,456 +1,267 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// UrjaRise — Urja Store
 import {
-    getFirestore,
-    doc,
-    getDoc,
-    collection,
-    runTransaction,
-    serverTimestamp
+    doc, collection, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
 import { FULL_CARD_CATALOG } from "./cards-catalog.js";
+import {
+    auth, db, requireAuth, startPresence, escapeHTML, formatNumber,
+    cardImage, cardNumber, rarityKey, rarityLabel, rarityRank, CARD_FALLBACK,
+    toast, confirmDialog, flipCard, sleep, openRevealOverlay, closeRevealOverlay
+} from "./urja-core.js";
 
-// ==========================================
-// 1. FIREBASE INTERFACE SYSTEM
-// ==========================================
-const firebaseConfig = {
-    apiKey: "AIzaSyDKuxeqnc0hrqcb8ISBfWiuqIUmAgSFxFQ",
-    authDomain: "urjarise-auth.firebaseapp.com",
-    projectId: "urjarise-auth",
-    storageBucket: "urjarise-auth.firebasestorage.app",
-    messagingSenderId: "293342690348",
-    appId: "1:293342690348:web:a830c623dfa57b130c6589"
+const $ = (id) => document.getElementById(id);
+const BACKEND_URL = "https://urjarise-backend.vercel.app/buyPack";
+const CATALOG = Array.isArray(FULL_CARD_CATALOG) ? FULL_CARD_CATALOG : [];
+const DEAL_PRICE = 120;
+const DEAL_ORIGINAL = 500;
+const DUST_VALUES = { common: 5, uncommon: 12, rare: 30, epic: 75, legendary: 200, mythic: 500 };
+const IST_OFFSET = 5.5 * 3600000;
+const DAY = 86400000;
+
+const PACKS = {
+    basic: { id: "basic", name: "Basic Pack", emoji: "🎁", price: 20, size: 2, text: "2 random collection cards.",
+        chances: { Common: 0.65, Uncommon: 0.25, Rare: 0.08, Epic: 0.02 } },
+    growth: { id: "growth", name: "Growth Pack", emoji: "⭐", price: 60, size: 3, text: "3 cards with better mid-tier odds.",
+        chances: { Common: 0.40, Uncommon: 0.35, Rare: 0.20, Epic: 0.05 } },
+    discipline: { id: "discipline", name: "Discipline Pack", emoji: "🔥", price: 150, size: 4, text: "4 cards. No Commons at all.",
+        chances: { Uncommon: 0.50, Rare: 0.35, Epic: 0.13, Legendary: 0.02 } },
+    legendary: { id: "legendary", name: "Legendary Pack", emoji: "👑", price: 450, size: 5, text: "5 cards. At least 1 Epic or better.",
+        chances: { Rare: 0.45, Epic: 0.35, Legendary: 0.18, Mythical: 0.02 } }
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-onAuthStateChanged(auth, async (user) => {
-    console.log("Auth state running...");
+let me = null;
+let points = 0;
+let dust = 0;
+let owned = new Set();
+let buying = false;
 
-    if (user) {
-        currentUser = user; 
-        const token = await user.getIdToken();
-        console.log("TOKEN:", token);
+window.addEventListener("scroll", () => $("topbar").classList.toggle("is-scrolled", scrollY > 4), { passive: true });
+$("backBtn").addEventListener("click", () => (history.length > 1 ? history.back() : (location.href = "inventory.html")));
 
-        await syncWalletBalances();
-        loadUserProfile(user);
+renderPacks();
+renderCodex();
+renderDeal();
 
-    } else {
-        currentUser = null;
-        console.log("No user logged in");
-    }
-});
-window.urjaAuth = auth;
-const db = getFirestore(app);
-
-// ==========================================
-// 2. RUNTIME INTERNAL STORAGE STATE
-// ==========================================
-let currentUser = null;
-let userPoints = 0;
-let userDust = 0;
-let ownedCardsMap = new Map();
-
-const WORKING_CATALOG = FULL_CARD_CATALOG;
-
-// Universal helper to guarantee correct numerical digits extraction
-function cleanNumericId(rawId) {
-    const cleaned = String(rawId).replace(/\D/g, "");
-    return cleaned ? parseInt(cleaned, 10) : rawId;
-}
-
-// Universal image path builder with fallback protection
-function getCardImageUrl(rawId) {
-    const num = String(rawId).replace(/\D/g, "");
-    return `card/card${num}A.jpg`;
-}
-
-// ==========================================
-// 3. STORE SPECIFICATION CONFIGURATION DATA
-// ==========================================
-const PACK_SPECIFICATIONS = {
-    basic: {
-        id: "basic", 
-        name: "Basic Pack", 
-        emoji: "🎁", 
-        price: 20, 
-        size: 2, 
-        text: "Contains 2 randomized collection cards.",
-        chances: { Common: 0.65, Uncommon: 0.25, Rare: 0.08, Epic: 0.02 }
-    },
-    growth: {
-        id: "growth", 
-        name: "Growth Pack", 
-        emoji: "⭐", 
-        price: 60, 
-        size: 3, 
-        text: "Contains 3 cards with enhanced mid-tier drop rates.",
-        chances: { Common: 0.40, Uncommon: 0.35, Rare: 0.20, Epic: 0.05 }
-    },
-    discipline: {
-        id: "discipline", 
-        name: "Discipline Pack", 
-        emoji: "🔥", 
-        price: 150, 
-        size: 4, 
-        text: "Contains 4 cards. Common tier is fully excluded.",
-        chances: { Uncommon: 0.50, Rare: 0.35, Epic: 0.13, Legendary: 0.02 }
-    },
-    legendary: {
-        id: "legendary", 
-        name: "Legendary Pack", 
-        emoji: "👑", 
-        price: 450, 
-        size: 5, 
-        text: "Contains 5 cards. Minimum 1 Epic or higher guaranteed.",
-        chances: { Rare: 0.45, Epic: 0.35, Legendary: 0.18, Mythical: 0.02 },
-        guaranteedFilter: ["Epic", "Legendary", "Mythical"]
-    }
-};
-
-const RARITY_GUIDE_DATA = [
-    { name: "Common", color: "#51586b", examples: "Cards #1 to #30" },
-    { name: "Rare", color: "#1d4ed8", examples: "Cards #31 to #50" },
-    { name: "Uncommon", color: "#0f766e", examples: "Cards #51 to #70" },
-    { name: "Epic", color: "#701a75", examples: "Cards #71 to #80" },
-    { name: "Mythical", color: "#be123c", examples: "Cards #81 to #90" }
-];
-
-// ==========================================
-// 4. CORE INTERFACE INJECTIONS & RENDER ENGINE
-// ==========================================
-document.addEventListener("DOMContentLoaded", () => {
-    setupNavigationClickHandlers();
-    renderStaticComponents();
-    startDailyDealsEngine();
+/* ---------------- Auth & live wallet ---------------- */
+// Before: the page logged your secret ID token to the console, exposed
+// window.urjaAuth, and stayed on the page when logged out.
+requireAuth((user) => {
+    me = user;
+    startPresence(user.uid);
+    onSnapshot(doc(db, "users", user.uid), (snap) => {
+        const d = snap.data() || {};
+        setWallet(d.urjaPoints || 0, d.cardDust || 0);
+    }, (err) => console.error("Wallet:", err));
+    onSnapshot(collection(db, "users", user.uid, "cards"), (snap) => {
+        owned = new Set(snap.docs.filter((d) => (d.data().quantity ?? 1) > 0).map((d) => cardNumber(d.data().id ?? d.id)));
+        renderDeal();
+    }, () => {});
 });
 
-function setupNavigationClickHandlers() {
-    const backBtn = document.getElementById("backBtn");
-    if (backBtn) backBtn.onclick = () => window.location.href = "feed.html";
+function setWallet(p, d) {
+    const changed = p !== points;
+    points = p;
+    dust = d;
+    $("userPointsBalance").textContent = formatNumber(p);
+    $("userDustBalance").textContent = formatNumber(d);
+    if (changed) {
+        const chip = $("userPointsBalance").parentElement;
+        chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump");
+    }
+    renderPackButtons();
 }
 
-function renderStaticComponents() {
-    const packsGrid = document.getElementById("packsGrid");
-    if (packsGrid) {
-        packsGrid.innerHTML = Object.values(PACK_SPECIFICATIONS).map(pack => {
-            const chartHtml = Object.entries(pack.chances)
-                .map(([rarity, chance]) => `<div class="odds-line"><span>${rarity}</span><span>${(chance * 100).toFixed(0)}%</span></div>`)
-                .join('');
-            
-            return `
-                <div class="pack-card" id="packCard_${pack.id}">
-                    <div class="pack-size-badge">${pack.size} ${pack.size === 1 ? 'Card' : 'Cards'}</div>
-                    <div class="pack-art-wrap">${pack.emoji}</div>
-                    <h3>${pack.name}</h3>
-                    <p>${pack.text}</p>
-                    <div class="pack-odds-summary">
-                        <div class="odds-line bold"><span>Drop Chances</span></div>
-                        ${chartHtml}
-                    </div>
-                    <button id="btnBuyPack_${pack.id}" class="purchase-btn" disabled>
-                        <span>${pack.price} UP</span> ⚡
-                    </button>
+/* ---------------- Packs ---------------- */
+function renderPacks() {
+    $("packsGrid").innerHTML = Object.values(PACKS).map((p) => {
+        const entries = Object.entries(p.chances);
+        return `
+            <article class="pack pack-${p.id}">
+                <div class="pack-art">
+                    <span class="pack-size">${p.size} cards</span>
+                    <span class="pack-emoji">${p.emoji}</span>
                 </div>
-            `;
-        }).join('');
-        
-        Object.values(PACK_SPECIFICATIONS).forEach(p => {
-            document.getElementById(`btnBuyPack_${p.id}`).onclick = () => handlePackPurchaseSequence(p);
-        });
-    }
-
-    const guideContainer = document.getElementById("rarityGuideContainer");
-    if (guideContainer) {
-        guideContainer.innerHTML = RARITY_GUIDE_DATA.map(item => `
-            <div class="guide-box">
-                <div class="guide-header">
-                    <div class="color-dot" style="background:${item.color}"></div>
-                    <span>${item.name}</span>
+                <div class="pack-body">
+                    <h4>${p.name}</h4>
+                    <p>${p.text}</p>
+                    <div class="odds-bar">${entries.map(([r, c]) => `<span class="rarity-${rarityKey(r)}" style="width:${c * 100}%"></span>`).join("")}</div>
+                    <div class="odds-list">${entries.map(([r, c]) => `<div class="odds-row rarity-${rarityKey(r)}"><i></i>${rarityLabel(r)}<b>${Math.round(c * 100)}%</b></div>`).join("")}</div>
+                    <button class="btn btn-primary" data-pack="${p.id}" disabled>⚡ ${p.price}</button>
                 </div>
-                <div class="guide-examples">${item.examples}</div>
-            </div>
-        `).join('');
-    }
+            </article>`;
+    }).join("");
 }
 
-// ==========================================
-// 5. ROTATING DAILY DEALS SIMULATION
-// ==========================================
-function startDailyDealsEngine() {
-    const dayTimestamp = Math.floor(Date.now() / 86400000);
-    const legendaries = WORKING_CATALOG.filter(c => c.rarity === "Mythical" || c.rarity === "Epic" || c.rarity === "Rare");
-    const targetDealCard = legendaries.length > 0 ? legendaries[dayTimestamp % legendaries.length] : WORKING_CATALOG[0];
-    
-    const dealContainer = document.getElementById("dailyDealContainer");
-    if (dealContainer && targetDealCard) {
-        const discountedPrice = 120;
-        const numericId = cleanNumericId(targetDealCard.id);
-        const imgUrl = getCardImageUrl(targetDealCard.id);
-        const isDuplicate = ownedCardsMap.has(numericId);
-        const lowerRarityClass = targetDealCard.rarity.toLowerCase();
-
-        dealContainer.innerHTML = `
-            <div class="deal-card-preview border-${lowerRarityClass}">
-                <div class="card-front-content">
-                    <img
-                        src="${imgUrl}"
-                        onerror="this.onerror=null; this.setAttribute('data-tried-fallback', 'true'); this.src='/${imgUrl}';"
-                        class="opened-card-image"
-                        alt="Card ${numericId}">
-                    <div class="card-front-title">Card #${numericId}</div>
-                    <div class="card-front-rarity-lbl">${targetDealCard.rarity}</div>
-                </div>
-            </div>
-            <div class="deal-info-pane">
-                <div class="deal-badge">TODAY'S SPECIAL CONTRACT</div>
-                <h3>Direct Vault Acquisition: Card #${numericId}</h3>
-                <p>Acquire this card directly into your vault collection profile. ${isDuplicate ? '<span style="color:#ff0055; font-weight:bold;">(Owned Duplicate)</span>' : ''}</p>
-                <div class="price-tag">
-                    <span class="original-price">500 UP</span>
-                    <span>${discountedPrice} UP</span> ⚡
-                </div>
-                <button id="buyDailyDealBtn" class="purchase-btn" disabled>
-                    <i class="fas fa-gavel"></i> Purchase Direct Card
-                </button>
-            </div>
-        `;
-
-        document.getElementById("buyDailyDealBtn").onclick = () => handleDirectCardPurchase(targetDealCard, discountedPrice);
-    }
-
-    function updateDealClock() {
-        const now = new Date();
-        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        const diffMs = tomorrow - now;
-        const hours = Math.floor(diffMs / 3600000);
-        const mins = Math.floor((diffMs % 3600000) / 60000);
-        const clockEl = document.getElementById("dealCountdown");
-        if (clockEl) clockEl.innerHTML = `<i class="far fa-clock"></i> Resets in: ${hours}h ${mins}m`;
-    }
-    updateDealClock();
-    setInterval(updateDealClock, 60000);
-}
-
-// ==========================================
-// 7. ACCOUNT SYNC & ATOMIC BACKEND PACK HANDLING
-// ==========================================
-async function syncWalletBalances() {
-    if (!currentUser) return; 
-    const btnElements = document.querySelectorAll(".purchase-btn");
-    btnElements.forEach(btn => btn.disabled = true);
-
-    try {
-        const userRef = doc(db, "users", currentUser.uid);
-        const userSnap = await getDoc(userRef);
-        
-        if (userSnap.exists()) {
-            const data = userSnap.data();
-            userPoints = data.urjaPoints || 0;
-            userDust = data.cardDust || 0;
-            
-            document.getElementById("userPointsBalance").textContent = userPoints;
-            document.getElementById("userDustBalance").textContent = userDust;
-            
-            evaluateButtonStates();
-        }
-    } catch (err) {
-        console.error("Wallet indexing synchronization failed:", err);
-    }
-}
-
-function evaluateButtonStates() {
-    Object.values(PACK_SPECIFICATIONS).forEach(p => {
-        const button = document.getElementById(`btnBuyPack_${p.id}`);
-        if (button) button.disabled = userPoints < p.price;
+function renderPackButtons() {
+    document.querySelectorAll("[data-pack]").forEach((b) => {
+        const p = PACKS[b.dataset.pack];
+        const ok = points >= p.price;
+        b.disabled = !ok || buying;
+        b.classList.toggle("need", !ok);
+        b.innerHTML = ok ? `Open · ⚡ ${p.price}` : `Need ⚡ ${formatNumber(p.price - points)} more`;
     });
-    
-     const dailyBtn = document.getElementById("buyDailyDealBtn");
-    if (dailyBtn) dailyBtn.disabled = userPoints < 120;
 }
 
-async function handlePackPurchaseSequence(packSpec) {
-    const primaryButton = document.getElementById(`btnBuyPack_${packSpec.id}`);
-    if (primaryButton) primaryButton.disabled = true;
+$("packsGrid").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-pack]");
+    if (!b || buying) return;
+    const p = PACKS[b.dataset.pack];
+    const ok = await confirmDialog({
+        title: `Open ${p.name}?`,
+        message: `This spends ⚡ ${p.price} Urja points. You'll have ⚡ ${formatNumber(points - p.price)} left.`,
+        confirmText: `Open for ⚡ ${p.price}`
+    });
+    if (ok) buyPack(p);
+});
 
-    const overlay = document.getElementById("packOpeningOverlay");
-    const stage = document.getElementById("animationStage");
-
-    overlay.style.display = "flex";
-    stage.innerHTML = `
-        <div class="vibrating-pack">${packSpec.emoji}</div>
-        <div class="opening-title">Contacting UrjaRise Matrix...</div>
-        <p style="color:var(--text-secondary)">Authorizing wallet settlement block verification...</p>
-    `;
-
+async function buyPack(pack) {
+    buying = true;
+    renderPackButtons();
+    openRevealOverlay(`
+        <div class="opening">
+            <div class="pack-shake" id="shakingPack">${pack.emoji}</div>
+            <h2>Opening ${escapeHTML(pack.name)}…</h2>
+            <p class="reveal-sub">Securing your cards</p>
+            <span class="spinner"></span>
+        </div>`);
     try {
-        const idToken = await auth.currentUser.getIdToken(true);
-
-        // FIXED: Added the specific API endpoint. 
-        // ⚠️ IMPORTANT: Change "/api/buy-pack" to your actual backend route! ⚠️
-        const response = await fetch("https://urjarise-backend.vercel.app/buyPack", { 
+        const token = await auth.currentUser.getIdToken(true);
+        const res = await fetch(BACKEND_URL, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${idToken}`
-            },
-            body: JSON.stringify({ packId: packSpec.id })
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ packId: pack.id })
         });
-
-        // FIXED: Gracefully handle HTML/404 errors before JSON parsing crashes
-        if (!response.ok) {
-            const contentType = response.headers.get("content-type");
-            if (contentType && contentType.indexOf("application/json") !== -1) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || "Server rejected transaction.");
-            } else {
-                throw new Error(`Server returned a ${response.status} error. Make sure your API route is correct.`);
-            }
+        const isJson = (res.headers.get("content-type") || "").includes("application/json");
+        const data = isJson ? await res.json() : null;
+        if (!res.ok || !data?.success) {
+            throw new Error(data?.error || (res.ok ? "The store couldn't complete this purchase." : `Store server error (${res.status}). Please try again later.`));
         }
-
-        const data = await response.json();
-
-        if (!data.success) {
-            throw new Error(data.error || "Server rejected transaction mapping validation rules");
-        }
-
-        userPoints = data.remainingUP;
-        userDust = data.remainingDust;
-        
-        document.getElementById("userPointsBalance").textContent = userPoints;
-        document.getElementById("userDustBalance").textContent = userDust;
-
-        launchCardRevealStepSequence(data.cardsPulled);
-
+        if (typeof data.remainingUP === "number") setWallet(data.remainingUP, data.remainingDust ?? dust);
+        $("shakingPack")?.classList.add("pack-burst");
+        navigator.vibrate?.(40);
+        await sleep(550);
+        showReveal(pack, Array.isArray(data.cardsPulled) ? data.cardsPulled : []);
     } catch (err) {
-        console.error("Purchase execution error:", err);
-
-        stage.innerHTML = `
-            <div style="font-size:4rem;color:#ff0055;margin-bottom:16px;">
-                <i class="fas fa-exclamation-triangle"></i>
-            </div>
-            <h3>Transaction Refused</h3>
-            <p style="margin:10px 0 20px;color:var(--text-secondary)">
-                ${err.message}
-            </p>
-            <button id="closeErrorStageBtn" class="purchase-btn">
-                Return to Base
-            </button>
-        `;
-
-        document.getElementById("closeErrorStageBtn").onclick = () => {
-            overlay.style.display = "none";
-            syncWalletBalances();
-        };
+        console.error("Purchase failed:", err);
+        const msg = err instanceof TypeError ? "Couldn't reach the store server. Check your connection." : err.message;
+        const el = openRevealOverlay(`
+            <div class="opening">
+                <div class="error-icon">😕</div>
+                <h2>Purchase didn't go through</h2>
+                <p class="reveal-sub">${escapeHTML(msg)}</p>
+                <p class="reveal-sub">No points were taken unless the store confirmed it.</p>
+                <div class="reveal-actions" style="margin-top:18px"><button class="btn btn-primary" id="closeErr">Back to store</button></div>
+            </div>`);
+        el.querySelector("#closeErr").addEventListener("click", closeRevealOverlay);
+    } finally {
+        buying = false;
+        renderPackButtons();
     }
 }
 
-async function handleDirectCardPurchase(cardObject, price) {
-    alert("Direct purchase system coming soon 🚀");
-}
-
-function loadUserProfile(user) {
-    const profileImg = document.getElementById("userAvatar");
-    const profileName = document.getElementById("userName");
-
-    const fallback = "https://ui-avatars.com/api/?name=Player&background=0f172a&color=fff";
-
-    if (profileName) {
-        profileName.textContent = user.displayName || user.email || "Player";
-    }
-
-    if (profileImg) {
-        profileImg.src = user.photoURL || fallback;
-        profileImg.onerror = () => {
-            profileImg.src = fallback;
-        };
-    }
-}
-
-function launchCardRevealStepSequence(cards) {
-    console.log("Cards received:", cards);
-
-    const stage = document.getElementById("animationStage");
-
-    let html = `
-        <h2 style="color:white;text-align:center;margin-bottom:20px;">
-            🎉 Pack Opened!
-        </h2>
-        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:15px; max-height:60vh; overflow-y:auto; padding:10px;">
-    `;
-
-    cards.forEach(card => {
-        const parsedId = cleanNumericId(card.id);
-        const imgUrl = getCardImageUrl(card.id);
-
-        html += `
-            <div style="
-                background:#1f1f2e;
-                padding:20px;
-                border-radius:15px;
-                color:white;
-                width:200px;
-                text-align:center;
-                box-shadow:0 0 20px rgba(0,0,0,.4);
-            ">
-                <img
-                    src="${imgUrl}"
-                    onerror="this.onerror=null; this.setAttribute('data-tried-fallback', 'true'); this.src='/${imgUrl}';"
-                    style="
-                        width:100%;
-                        border-radius:10px;
-                    "
-                    alt="Card ${parsedId}"
-                >
-                <h3 style="margin-top:15px; font-size:1.1rem;">
-                    Card #${parsedId}
-                </h3>
-                <p style="
-                    color:#bbbbbb;
-                    font-weight:bold;
-                    margin: 5px 0;
-                ">
-                    ${card.rarity}
-                </p>
-                ${(() => {
-    const DUST_VALUES = { Common: 5, Uncommon: 12, Rare: 30, Epic: 75, Legendary: 200, Mythical: 500, Divine: 1000 };
-    const dustEarned = DUST_VALUES[card.rarity] || 5;
-
-    return card.isDuplicate
-    ? `<p style="color:#FFD700;font-weight:bold;font-size:0.9rem;margin:0;">
-        Duplicate → +${dustEarned} Dust
-       </p>`
-    : `<p style="color:#00ff88;font-weight:bold;font-size:0.9rem;margin:0;">
-        New Card!
-       </p>`;
-})()}
-            </div>
-        `;
+function showReveal(pack, cards) {
+    let dustTotal = 0;
+    const el = openRevealOverlay(`
+        <h2>🎉 ${escapeHTML(pack.name)} opened!</h2>
+        <p class="reveal-count" id="revealCount">Tap the cards to reveal them</p>
+        <div class="reveal-grid" id="revealGrid" style="grid-template-columns:repeat(${Math.min(cards.length, 3) || 1}, minmax(0, 130px));justify-content:center"></div>
+        <p class="dust-total" id="dustTotal" hidden></p>
+        <div class="reveal-actions">
+            <button class="btn btn-soft" id="revealAll">Reveal all</button>
+            <button class="btn btn-soft" id="openAgain" hidden>Open another</button>
+            <button class="btn btn-primary" id="collectBtn" hidden><i class="fas fa-check"></i> Collect</button>
+        </div>`);
+    const grid = el.querySelector("#revealGrid");
+    const flips = cards.map((c) => {
+        const r = rarityKey(c.rarity);
+        const dupe = !!c.isDuplicate;
+        const d = c.dustEarned ?? DUST_VALUES[r] ?? 5;
+        if (dupe) dustTotal += d;
+        const f = flipCard({ id: c.id, rarity: c.rarity, tag: dupe ? { cls: "dupe", text: `+${d} ✨` } : { cls: "new", text: "NEW" } });
+        grid.appendChild(f);
+        return f;
     });
-
-    html += `
-        </div>
-        <div style="text-align:center;margin-top:25px;">
-            <button id="closePackBtn"
-                style="
-                    padding:14px 30px;
-                    font-size:16px;
-                    border:none;
-                    border-radius:10px;
-                    background:#7c3aed;
-                    color:white;
-                    cursor:pointer;
-                ">
-                Collect
-            </button>
-        </div>
-    `;
-
-    stage.innerHTML = html;
-
-    document.getElementById("closePackBtn").onclick = () => {
-        document.getElementById("packOpeningOverlay").style.display = "none";
-        syncWalletBalances();
+    const done = () => {
+        const n = flips.filter((f) => f.classList.contains("is-flipped")).length;
+        el.querySelector("#revealCount").textContent = n < flips.length ? `${n} of ${flips.length} revealed` : "All cards revealed!";
+        if (n === flips.length) {
+            el.querySelector("#revealAll").hidden = true;
+            el.querySelector("#collectBtn").hidden = false;
+            el.querySelector("#openAgain").hidden = points < pack.price;
+            if (dustTotal) { const t = el.querySelector("#dustTotal"); t.hidden = false; t.textContent = `Duplicates converted: +${dustTotal} ✨ dust`; }
+        }
     };
+    flips.forEach((f) => f.addEventListener("click", () => setTimeout(done, 10)));
+    if (!flips.length) done();
+    el.querySelector("#revealAll").addEventListener("click", async (ev) => {
+        ev.currentTarget.disabled = true;
+        for (const f of flips) if (!f.classList.contains("is-flipped")) { f.classList.add("is-flipped"); done(); await sleep(220); }
+    });
+    el.querySelector("#collectBtn").addEventListener("click", () => {
+        closeRevealOverlay();
+        toast(`${cards.length} card${cards.length === 1 ? "" : "s"} added to your collection`, { type: "success", action: "View", onAction: () => (location.href = "inventory.html") });
+    });
+    el.querySelector("#openAgain").addEventListener("click", () => buyPack(pack));
+}
+
+/* ---------------- Daily deal ---------------- */
+// Before: the deal changed at 5:30 AM IST (UTC day) while the timer counted
+// to local midnight, and "owned" was never detected.
+function renderDeal() {
+    const box = $("dailyDealContainer");
+    const pool = CATALOG.filter((c) => ["rare", "epic", "legendary", "mythic"].includes(rarityKey(c.rarity)));
+    const list = pool.length ? pool : CATALOG;
+    if (!list.length) { box.hidden = true; return; }
+    const istDay = Math.floor((Date.now() + IST_OFFSET) / DAY);
+    const card = list[istDay % list.length];
+    const r = rarityKey(card.rarity);
+    const num = cardNumber(card.id);
+    box.innerHTML = `
+        <article class="deal-card rarity-${r}">
+            <div class="deal-art"><img src="${escapeHTML(cardImage(card.id))}" data-fallback="${CARD_FALLBACK}" alt="Card #${escapeHTML(num)}"></div>
+            <div class="deal-info">
+                <span class="deal-eyebrow">⭐ Today's featured card</span>
+                <h3>Card #${escapeHTML(num)} <span class="rarity-pill">${rarityLabel(r)}</span></h3>
+                <div class="deal-price">⚡ ${DEAL_PRICE} <s>⚡ ${DEAL_ORIGINAL}</s></div>
+                <div class="deal-meta"><span id="dealCountdown"><i class="far fa-clock"></i> --</span>${owned.has(num) ? `<span class="owned-pill">In your vault</span>` : ""}</div>
+                <button class="btn btn-sm" disabled><i class="fas fa-lock"></i> Direct buy coming soon</button>
+            </div>
+        </article>`;
+    updateClock();
+}
+
+function updateClock() {
+    const el = $("dealCountdown");
+    if (!el) return;
+    const left = DAY - ((Date.now() + IST_OFFSET) % DAY);
+    const h = Math.floor(left / 3600000);
+    const m = Math.floor((left % 3600000) / 60000);
+    el.innerHTML = `<i class="far fa-clock"></i> New deal in ${h}h ${m}m`;
+}
+setInterval(() => {
+    // Roll over to the new deal right at IST midnight.
+    if ((Date.now() + IST_OFFSET) % DAY < 60000) renderDeal(); else updateClock();
+}, 30000);
+
+/* ---------------- Codex ---------------- */
+function renderCodex() {
+    const groups = new Map();
+    for (const c of CATALOG) {
+        const r = rarityKey(c.rarity);
+        const n = Number(cardNumber(c.id));
+        const g = groups.get(r) || { count: 0, min: Infinity, max: -Infinity };
+        g.count++; g.min = Math.min(g.min, n); g.max = Math.max(g.max, n);
+        groups.set(r, g);
+    }
+    const order = [...groups.keys()].sort((a, b) => rarityRank(b) - rarityRank(a));
+    const icons = { common: "fa-circle", uncommon: "fa-leaf", rare: "fa-gem", epic: "fa-bolt", legendary: "fa-crown", mythic: "fa-dragon" };
+    $("rarityGuideContainer").innerHTML = order.length ? order.map((r) => {
+        const g = groups.get(r);
+        return `
+            <div class="codex-row rarity-${r}">
+                <span class="codex-gem"><i class="fas ${icons[r]}"></i></span>
+                <div><strong>${rarityLabel(r)}</strong><span>Cards #${g.min}–#${g.max}</span></div>
+                <span class="chip">${g.count} cards</span>
+            </div>`;
+    }).join("") : `<p class="muted" style="padding:14px">Card catalog not available.</p>`;
 }

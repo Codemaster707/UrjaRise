@@ -1,374 +1,243 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// UrjaRise — Inventory (card collection)
 import {
-    getFirestore,
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    setDoc,
-    query,
-    onSnapshot,
-    serverTimestamp,
-    runTransaction
+    collection, doc, getDoc, getDocs, setDoc, onSnapshot, runTransaction, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { STARTER_PACK_CARDS, FULL_CARD_CATALOG } from "./cards-catalog.js";
+import {
+    db, requireAuth, startPresence, escapeHTML, displayName, setAvatar, toDate, formatNumber,
+    cardImage, cardNumber, rarityKey, rarityLabel, rarityRank, RARITIES, CARD_FALLBACK,
+    toast, openImageViewer, flipCard, sleep, openRevealOverlay, closeRevealOverlay
+} from "./urja-core.js";
 
-import { STARTER_PACK_CARDS, RARITY_WEIGHT, FULL_CARD_CATALOG } from "./cards-catalog.js";
+const $ = (id) => document.getElementById(id);
+const CATALOG = Array.isArray(FULL_CARD_CATALOG) ? FULL_CARD_CATALOG : [];
+const CATALOG_SIZE = new Set(CATALOG.map((c) => cardNumber(c.id))).size || 90;
 
-// ==========================================
-// 1. FIREBASE CONFIGURATION
-// ==========================================
-const firebaseConfig = {
-    apiKey: "AIzaSyDKuxeqnc0hrqcb8ISBfWiuqIUmAgSFxFQ",
-    authDomain: "urjarise-auth.firebaseapp.com",
-    projectId: "urjarise-auth",
-    storageBucket: "urjarise-auth.firebasestorage.app",
-    messagingSenderId: "293342690348",
-    appId: "1:293342690348:web:a830c623dfa57b130c6589"
-};
+let me = null;
+let cards = [];
+let filter = "all";
+let unsub = null;
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+window.addEventListener("scroll", () => $("topbar").classList.toggle("is-scrolled", scrollY > 4), { passive: true });
 
-// ==========================================
-// 2. STATE
-// ==========================================
-let currentUser = null;
-let allCards = [];
-const TOTAL_CATALOG_SIZE = FULL_CARD_CATALOG.length;
-
-// ==========================================
-// 3. DOM ELEMENTS
-// ==========================================
-const backBtn = document.getElementById("backBtn");
-const userAvatar = document.getElementById("userAvatar");
-const cardGrid = document.getElementById("cardGrid");
-const emptyState = document.getElementById("emptyState");
-const loadingIndicator = document.getElementById("loadingIndicator");
-const totalCardsEl = document.getElementById("totalCardsOwned");
-const uniqueCardsEl = document.getElementById("uniqueCardsOwned");
-const collectionProgressEl = document.getElementById("collectionProgress");
-const searchInput = document.getElementById("searchInput");
-const filterSelect = document.getElementById("filterSelect");
-const sortSelect = document.getElementById("sortSelect");
-const goToStoreBtn = document.getElementById("goToStoreBtn");
-
-if (backBtn) backBtn.onclick = () => window.location.href = "feed.html";
-if (goToStoreBtn) goToStoreBtn.onclick = () => window.location.href = "store.html";
-
-// Universal helper to guarantee correct numerical digits extraction
-function cleanNumericId(rawId) {
-    const cleaned = String(rawId).replace(/\D/g, "");
-    return cleaned ? parseInt(cleaned, 10) : rawId;
-}
-
-// Universal image path builder with fallback protection
-function getCardImageUrl(rawId) {
-    const num = String(rawId).replace(/\D/g, "");
-    return `card/card${num}A.jpg`;
-}
-
-// Fallback logic if relative paths get lost in subdirectories
-function handleImageLoadError(imgElement, num) {
-    if (!imgElement.getAttribute('data-tried-fallback')) {
-        imgElement.setAttribute('data-tried-fallback', 'true');
-        imgElement.src = `/card/card${num}A.jpg`; // Try root absolute path
-    }
-}
-
-// ==========================================
-// 4. STARTER PACK — CHECK & TRIGGER
-// ==========================================
-async function checkAndOfferStarterPack() {
+/* ---------------- Boot ---------------- */
+requireAuth(async (user) => {
+    me = user;
+    startPresence(user.uid);
     try {
-        const userRef = doc(db, "users", currentUser.uid);
-        const userSnap = await getDoc(userRef);
-        const userData = userSnap.exists() ? userSnap.data() : {};
+        const s = await getDoc(doc(db, "users", user.uid));
+        const u = s.data() || {};
+        setAvatar($("userAvatar"), u.photoURL || user.photoURL, displayName(u));
+        const shown = await checkStarterPack(u);
+        if (!shown) loadInventory();
+    } catch (err) {
+        console.error(err);
+        setAvatar($("userAvatar"), user.photoURL, user.displayName || "U");
+        loadInventory();
+    }
+});
 
-        if (userData.starterPackOpened === true) return false;
+/* ---------------- Inventory ---------------- */
+function loadInventory() {
+    if (unsub) return;
+    unsub = onSnapshot(collection(db, "users", me.uid, "cards"), (snap) => {
+        cards = snap.docs.map((d) => {
+            const c = d.data();
+            return {
+                key: d.id,
+                id: c.id ?? d.id,
+                num: Number(cardNumber(c.id ?? d.id)) || 0,
+                rarity: rarityKey(c.rarity),
+                quantity: c.quantity ?? 1,
+                time: (toDate(c.lastTransferredAt) || toDate(c.acquiredAt))?.getTime() || 0
+            };
+        }).filter((c) => c.quantity > 0);
+        renderStats();
+        renderChips();
+        renderGrid();
+    }, (err) => {
+        console.error("Inventory:", err);
+        $("cardGrid").innerHTML = `<div class="no-match">Couldn't load your vault. Check your connection.</div>`;
+    });
+}
 
-        const cardsSnap = await getDocs(collection(db, "users", currentUser.uid, "cards"));
-        if (!cardsSnap.empty) {
-            await setDoc(userRef, { starterPackOpened: true }, { merge: true });
+function renderStats() {
+    const unique = new Set(cards.map((c) => c.num)).size;
+    const total = cards.reduce((n, c) => n + c.quantity, 0);
+    const pct = Math.min(100, Math.round((unique / CATALOG_SIZE) * 100));
+    $("uniqueCardsOwned").textContent = formatNumber(unique);
+    $("totalCardsOwned").textContent = formatNumber(total);
+    $("collectionProgress").textContent = `${unique} / ${CATALOG_SIZE}`;
+    $("progressPct").textContent = `${pct}%`;
+    $("ringFill").style.strokeDashoffset = String(314.16 * (1 - pct / 100));
+    $("topSub").textContent = `${unique} of ${CATALOG_SIZE} cards collected`;
+}
+
+function renderChips() {
+    // Rarities that exist in the catalog (fallback: all), rarest last.
+    const fromCatalog = [...new Set(CATALOG.map((c) => rarityKey(c.rarity)))];
+    const list = (fromCatalog.length ? fromCatalog : RARITIES).sort((a, b) => rarityRank(b) - rarityRank(a));
+    const owned = (r) => cards.filter((c) => c.rarity === r).length;
+    $("filterChips").innerHTML =
+        `<button class="rarity-chip ${filter === "all" ? "active" : ""}" data-r="all">All <span class="n">${cards.length}</span></button>` +
+        list.map((r) => `
+            <button class="rarity-chip rarity-${r} ${filter === r ? "active" : ""}" data-r="${r}">
+                <span class="dot"></span>${rarityLabel(r)} <span class="n">${owned(r)}</span>
+            </button>`).join("");
+}
+$("filterChips").addEventListener("click", (e) => {
+    const b = e.target.closest(".rarity-chip");
+    if (!b) return;
+    filter = b.dataset.r;
+    renderChips();
+    renderGrid();
+});
+
+function processed() {
+    const q = $("searchInput").value.replace(/\D/g, "");
+    let list = cards.filter((c) => (filter === "all" || c.rarity === filter) && (!q || String(c.num).includes(q)));
+    const sort = $("sortSelect").value;
+    list.sort((a, b) => {
+        if (sort === "number") return a.num - b.num;
+        if (sort === "rarity") return rarityRank(a.rarity) - rarityRank(b.rarity) || a.num - b.num;
+        if (sort === "quantity") return b.quantity - a.quantity || a.num - b.num;
+        return b.time - a.time || a.num - b.num;
+    });
+    return list;
+}
+
+function renderGrid() {
+    const grid = $("cardGrid");
+    const empty = $("emptyState");
+    if (!cards.length) {
+        grid.replaceChildren();
+        empty.hidden = false;
+        return;
+    }
+    empty.hidden = true;
+    const list = processed();
+    if (!list.length) {
+        grid.innerHTML = `<div class="no-match">No cards match this filter.</div>`;
+        return;
+    }
+    const dayAgo = Date.now() - 86400000;
+    grid.innerHTML = list.map((c, i) => `
+        <button class="gcard rarity-${c.rarity}" data-img="${escapeHTML(cardImage(c.id))}" data-cap="#${c.num} · ${rarityLabel(c.rarity)} · ×${c.quantity}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+            ${c.time > dayAgo ? `<span class="gcard-new">NEW</span>` : ""}
+            ${c.quantity > 1 ? `<span class="gcard-qty">×${c.quantity}</span>` : ""}
+            <img class="gcard-img" src="${escapeHTML(cardImage(c.id))}" data-fallback="${CARD_FALLBACK}" alt="Card #${c.num}" loading="lazy">
+            <span class="gcard-meta"><span class="gcard-id">#${c.num}</span><span class="rarity-pill">${rarityLabel(c.rarity)}</span></span>
+        </button>`).join("");
+}
+$("cardGrid").addEventListener("click", (e) => {
+    const c = e.target.closest(".gcard");
+    if (c) openImageViewer(c.dataset.img, escapeHTML(c.dataset.cap));
+});
+$("searchInput").addEventListener("input", renderGrid);
+$("sortSelect").addEventListener("change", renderGrid);
+
+/* ---------------- Starter pack ---------------- */
+async function checkStarterPack(u) {
+    if (u.starterPackOpened === true || !Array.isArray(STARTER_PACK_CARDS) || !STARTER_PACK_CARDS.length) return false;
+    try {
+        const owned = await getDocs(collection(db, "users", me.uid, "cards"));
+        if (!owned.empty) {
+            await setDoc(doc(db, "users", me.uid), { starterPackOpened: true }, { merge: true });
             return false;
         }
-
-        showStarterPackScreen();
+        showStarter();
         return true;
     } catch (err) {
-        console.error("Starter pack check error:", err);
+        console.error("Starter pack check:", err);
         return false;
     }
 }
 
-// ==========================================
-// 5. STARTER PACK UI
-// ==========================================
-function showStarterPackScreen() {
-    document.querySelector(".stats-container").style.display = "none";
-    document.querySelector(".controls-container").style.display = "none";
-    const gridContainer = document.querySelector(".grid-container");
-    if (gridContainer) gridContainer.style.display = "none";
-    loadingIndicator.style.display = "none";
-
-    const packScreen = document.createElement("div");
-    packScreen.id = "starterPackScreen";
-    packScreen.className = "starter-pack-screen";
-    packScreen.innerHTML = `
-        <div class="pack-orb-ring"></div>
-        <div class="pack-orb-ring ring-2"></div>
-        <div class="pack-center">
-            <div class="pack-emoji-wrap" id="packEmojiWrap">
-                <span class="pack-emoji-icon">🎁</span>
-                <div class="pack-pulse-ring"></div>
+function showStarter() {
+    const n = STARTER_PACK_CARDS.length;
+    const el = openRevealOverlay(`
+        <div class="starter">
+            <div class="starter-gift" id="starterGift">
+                <span class="orb"></span><span class="orb"></span>
+                <span class="gift">🎁</span>
             </div>
-            <h2 class="pack-title">Starter Pack</h2>
-            <p class="pack-subtitle">Your collection begins here.<br>12 cards are waiting to be revealed.</p>
-            <button id="openPackBtn" class="open-pack-btn">
-                <span>Open Starter Pack</span>
-                <i class="fas fa-gift"></i>
-            </button>
-        </div>
-    `;
-    document.querySelector(".inventory-layout").appendChild(packScreen);
-    document.getElementById("openPackBtn").addEventListener("click", startPackOpening);
+            <h2>Your starter pack</h2>
+            <p class="reveal-sub">Your collection begins here. ${n} cards are waiting to be revealed.</p>
+            <button class="btn btn-primary btn-lg" id="openPackBtn"><i class="fas fa-gift"></i> Open starter pack</button>
+        </div>`);
+    el.querySelector("#openPackBtn").addEventListener("click", openStarter, { once: true });
 }
 
-async function startPackOpening() {
-    const packScreen = document.getElementById("starterPackScreen");
-    if (!packScreen) return;
+async function openStarter(e) {
+    e.currentTarget.disabled = true;
+    document.querySelector("#starterGift .gift")?.classList.add("pack-burst");
+    navigator.vibrate?.(40);
+    await sleep(600);
 
-    const btn = document.getElementById("openPackBtn");
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
-
-    const emojiWrap = document.getElementById("packEmojiWrap");
-    if (emojiWrap) emojiWrap.classList.add("pack-burst");
-
-    await sleep(700);
-
-    packScreen.innerHTML = `
-        <div class="reveal-header">
-            <h2 class="reveal-title">✨ Your Starter Pack</h2>
-            <p class="reveal-subtitle" id="revealCountLabel">Revealing card 1 of ${STARTER_PACK_CARDS.length}...</p>
-        </div>
+    const n = STARTER_PACK_CARDS.length;
+    const el = openRevealOverlay(`
+        <h2>✨ Your starter pack</h2>
+        <p class="reveal-count" id="revealCount">Tap a card to reveal it</p>
         <div class="reveal-grid" id="revealGrid"></div>
-        <button id="collectAllBtn" class="collect-btn" style="display:none;">
-            <i class="fas fa-layer-group"></i>&nbsp; Add to My Collection
-        </button>
-    `;
-
-    const revealGrid = document.getElementById("revealGrid");
-    const revealLabel = document.getElementById("revealCountLabel");
-
-    for (let i = 0; i < STARTER_PACK_CARDS.length; i++) {
-        const card = STARTER_PACK_CARDS[i];
-        revealLabel.textContent = `Revealing card ${i + 1} of ${STARTER_PACK_CARDS.length}...`;
-        await revealSingleCard(revealGrid, card);
-        await sleep(i < 7 ? 680 : 480);
-    }
-
-    revealLabel.textContent = `All ${STARTER_PACK_CARDS.length} cards revealed!`;
-    const collectBtn = document.getElementById("collectAllBtn");
-    collectBtn.style.display = "flex";
-    collectBtn.addEventListener("click", () => saveStarterPackToFirestore(collectBtn));
-}
-
-function revealSingleCard(container, card) {
-    return new Promise(resolve => {
-        const rc = card.rarity.toLowerCase();
-        const numericId = cleanNumericId(card.id);
-        const imgUrl = getCardImageUrl(card.id);
-        const el = document.createElement("div");
-        el.className = `reveal-card ${rc} reveal-hidden`;
-        el.innerHTML = `
-            <div class="reveal-card-inner">
-                <div class="reveal-card-shine"></div>
-                <img
-                    class="card-image"
-                    src="${imgUrl}"
-                    onerror="this.onerror=null; this.setAttribute('data-tried-fallback', 'true'); this.src='/${imgUrl}';"
-                    alt="Card ${numericId}">
-                <div class="reveal-card-name">
-                    Card #${numericId}
-                </div>
-                <div class="reveal-card-rarity rarity-${rc}">${card.rarity}</div>  
-            </div>
-        `;
-        container.appendChild(el);
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                el.classList.remove("reveal-hidden");
-                el.classList.add("reveal-animate");
-                resolve();
-            });
-        });
+        <div class="reveal-actions">
+            <button class="btn btn-soft" id="revealAllBtn">Reveal all</button>
+            <button class="btn btn-primary" id="collectAllBtn" hidden><i class="fas fa-layer-group"></i> Add to my collection</button>
+        </div>`);
+    const grid = el.querySelector("#revealGrid");
+    const flips = STARTER_PACK_CARDS.map((c) => {
+        const f = flipCard({ id: c.id, rarity: c.rarity, tag: { cls: "new", text: "NEW" } });
+        grid.appendChild(f);
+        return f;
     });
+
+    const update = () => {
+        const done = flips.filter((f) => f.classList.contains("is-flipped")).length;
+        el.querySelector("#revealCount").textContent = done < n ? `${done} of ${n} revealed` : `All ${n} cards revealed!`;
+        if (done === n) {
+            el.querySelector("#revealAllBtn").hidden = true;
+            el.querySelector("#collectAllBtn").hidden = false;
+        }
+    };
+    flips.forEach((f) => f.addEventListener("click", () => setTimeout(update, 10)));
+
+    el.querySelector("#revealAllBtn").addEventListener("click", async (ev) => {
+        ev.currentTarget.disabled = true;
+        for (const f of flips) {
+            if (!f.classList.contains("is-flipped")) { f.classList.add("is-flipped"); update(); await sleep(140); }
+        }
+    });
+    el.querySelector("#collectAllBtn").addEventListener("click", (ev) => saveStarter(ev.currentTarget));
 }
 
-async function saveStarterPackToFirestore(btn) {
+async function saveStarter(btn) {
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>&nbsp; Saving...';
-
+    btn.innerHTML = `<span class="spinner"></span> Saving…`;
     try {
         await runTransaction(db, async (tx) => {
-            const userRef = doc(db, "users", currentUser.uid);
-            const userSnap = await tx.get(userRef);
-            const userData = userSnap.exists() ? userSnap.data() : {};
-
-            if (userData.starterPackOpened === true) {
-                throw new Error("ALREADY_OPENED");
-            }
-
+            const userRef = doc(db, "users", me.uid);
+            const snap = await tx.get(userRef);
+            if (snap.exists() && snap.data().starterPackOpened === true) throw new Error("ALREADY_OPENED");
             for (const card of STARTER_PACK_CARDS) {
-                const numericId = cleanNumericId(card.id);
-                const cardRef = doc(db, "users", currentUser.uid, "cards", String(numericId));
-                tx.set(cardRef, {
-                    id: numericId,
+                const num = Number(cardNumber(card.id));
+                tx.set(doc(db, "users", me.uid, "cards", String(num)), {
+                    id: num,
                     rarity: card.rarity,
                     quantity: 1,
                     acquiredAt: serverTimestamp(),
                     source: "starter_pack",
-                    originalOwner: currentUser.uid
+                    originalOwner: me.uid
                 });
             }
             tx.set(userRef, { starterPackOpened: true }, { merge: true });
         });
-
-        const packScreen = document.getElementById("starterPackScreen");
-        if (packScreen) {
-            packScreen.classList.add("pack-fade-out");
-            await sleep(400);
-            packScreen.remove();
-        }
-
-        document.querySelector(".stats-container").style.display = "";
-        document.querySelector(".controls-container").style.display = "";
-        const gridContainer = document.querySelector(".grid-container");
-        if (gridContainer) gridContainer.style.display = "";
-
+        closeRevealOverlay();
+        toast("Starter pack added to your collection 🎉", { type: "success" });
         loadInventory();
-
     } catch (err) {
-        console.error("Starter pack save error:", err);
-        if (err.message === "ALREADY_OPENED") {
-            window.location.reload();
-        } else {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-layer-group"></i>&nbsp; Try Again';
-        }
+        if (err.message === "ALREADY_OPENED") { closeRevealOverlay(); loadInventory(); return; }
+        console.error("Starter pack save:", err);
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-rotate-right"></i> Try again`;
+        toast("Couldn't save your cards. Please try again.", { type: "error" });
     }
 }
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-// ==========================================
-// 6. INVENTORY LISTENER
-// ==========================================
-function loadInventory() {
-    loadingIndicator.style.display = "block";
-    loadingIndicator.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Loading your vault...';
-
-    onSnapshot(query(collection(db, "users", currentUser.uid, "cards")), (snapshot) => {
-        allCards = [];
-        snapshot.forEach(d => {
-            const data = d.data();
-            const rawId = data.id || d.id;
-            allCards.push({ ...data, id: cleanNumericId(rawId) });
-        });
-        loadingIndicator.style.display = "none";
-        updateStatistics();
-        renderCards();
-    }, (err) => {
-        console.error("Inventory error:", err);
-        loadingIndicator.innerHTML = "Failed to load inventory.";
-    });
-}
-
-// ==========================================
-// 7. FILTERING, SORTING, RENDERING
-// ==========================================
-function getProcessedCards() {
-    let cards = [...allCards];
-    const search = searchInput.value.toLowerCase().trim();
-    if (search) {
-        cards = cards.filter(c => String(c.id).includes(search));
-    }
-    const filter = filterSelect.value;
-    if (filter !== "All") {
-        cards = cards.filter(c => (c.rarity || "common").toLowerCase() === filter.toLowerCase());
-    }
-    const sort = sortSelect.value;
-    cards.sort((a, b) => {
-        switch (sort) {
-            case "alphabetical":
-                return a.id - b.id;
-            case "quantity": 
-                return (b.quantity || 1) - (a.quantity || 1);
-            case "rarity": 
-                return (RARITY_WEIGHT[(b.rarity || "common").toLowerCase()] || 0) - (RARITY_WEIGHT[(a.rarity || "common").toLowerCase()] || 0);
-            default: {
-                const tA = a.acquiredAt?.toDate ? a.acquiredAt.toDate().getTime() : 0;
-                const tB = b.acquiredAt?.toDate ? b.acquiredAt.toDate().getTime() : 0;
-                return tB - tA;
-            }
-        }
-    });
-    return cards;
-}
-
-function renderCards() {
-    const cards = getProcessedCards();
-    cardGrid.innerHTML = "";
-    if (allCards.length === 0) { emptyState.style.display = "block"; return; }
-    emptyState.style.display = "none";
-    if (cards.length === 0) {
-        cardGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>No cards match your filter.</h3></div>`;
-        return;
-    }
-    cards.forEach(card => {
-        const qty = card.quantity || 1;
-        const rc = (card.rarity || "common").toLowerCase();
-        const numericId = cleanNumericId(card.id);
-        const imgUrl = getCardImageUrl(card.id);
-        const el = document.createElement("div");
-        el.className = `urja-card ${rc}`;
-        el.innerHTML = `
-            <div class="card-qty-badge">x${qty}</div>
-            <img
-                class="card-image"
-                src="${imgUrl}"
-                onerror="this.onerror=null; this.setAttribute('data-tried-fallback', 'true'); this.src='/${imgUrl}';"
-                alt="Card ${numericId}"
-                loading="lazy">
-            <h3 class="card-name">Card #${numericId}</h3>
-            <div class="card-rarity rarity-${rc}">${card.rarity || "Common"}</div>
-        `;
-        cardGrid.appendChild(el);
-    });
-}
-
-function updateStatistics() {
-    const unique = allCards.length;
-    const total = allCards.reduce((s, c) => s + (c.quantity || 1), 0);
-    uniqueCardsEl.innerText = unique;
-    totalCardsEl.innerText = total;
-    collectionProgressEl.innerText = `${unique} / ${TOTAL_CATALOG_SIZE}`;
-}
-
-searchInput.addEventListener("input", renderCards);
-filterSelect.addEventListener("change", renderCards);
-sortSelect.addEventListener("change", renderCards);
-
-// ==========================================
-// 8. AUTH
-// ==========================================
-onAuthStateChanged(auth, async (user) => {
-    if (!user) { window.location.href = "index.html"; return; }
-    currentUser = user;
-    if (user.photoURL) userAvatar.src = user.photoURL;
-
-    const packShown = await checkAndOfferStarterPack();
-    if (!packShown) loadInventory();
-});

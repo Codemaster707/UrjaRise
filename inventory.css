@@ -1,215 +1,77 @@
-/* ========================================================
-   1. VARIABLES & DARK JEWEL-TONE DESIGN TOKENS
-   ======================================================== */
-:root {
-    --bg-page: linear-gradient(145deg, #0d0a1f 0%, #1a0a2e 30%, #0f1a3a 60%, #0d1f2d 100%);
-    --bg-card: rgba(255, 255, 255, 0.05);
-    --bg-card-solid: #12102a;
-    --bg-glass: rgba(255, 255, 255, 0.07);
-    --bg-input: rgba(255, 255, 255, 0.06);
+/* UrjaRise — Inventory
+   (Before: the HTML used .search-bar / .filter-sort-group but the CSS styled
+   .search-wrap / .filters-wrap, and the whole starter-pack screen had no CSS.) */
 
-    --accent-gold: #f5a623;
-    --accent-violet: #a855f7;
-    --accent-cyan: #22d3ee;
-
-    --text-primary: #f0eeff;
-    --text-secondary: rgba(215, 210, 235, 0.65);
-    --text-muted: rgba(215, 210, 235, 0.4);
+.collection-hero {
+    margin: 4px 16px 0;
+    display: flex; align-items: center; gap: 18px;
+    padding: 18px;
+    border-radius: var(--radius-xl);
+    color: #fff;
+    background:
+        radial-gradient(80% 120% at 0% 0%, rgba(255, 140, 40, .35), transparent 60%),
+        linear-gradient(150deg, #241b15 0%, #120d0a 100%);
+    box-shadow: 0 26px 50px -26px rgba(40, 20, 5, .8);
+    position: relative; overflow: hidden;
 }
-
-* {
-    margin: 0; padding: 0; box-sizing: border-box;
-    font-family: system-ui, -apple-system, sans-serif;
+.collection-hero::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000);
+    -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000);
+    pointer-events: none;
 }
+.ring-wrap { position: relative; width: 104px; height: 104px; flex-shrink: 0; }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+.ring-track { stroke: rgba(255,255,255,.1); }
+.ring-fill { stroke: #ff8a1f; stroke-dasharray: 314.16; stroke-dashoffset: 314.16; transition: stroke-dashoffset 1s var(--ease); filter: drop-shadow(0 0 6px rgba(255, 138, 31, .7)); }
+.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-text strong { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.ring-text span { font-size: 0.64rem; font-weight: 700; opacity: .6; text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
+.hero-stats { flex: 1; display: grid; gap: 10px; position: relative; z-index: 1; }
+.hero-stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.hero-stats div:last-child { border-bottom: none; padding-bottom: 0; }
+.hero-stats span { font-size: 0.76rem; font-weight: 600; opacity: .65; }
+.hero-stats strong { font-size: 1.05rem; font-weight: 800; }
 
-body {
-    background: var(--bg-page); color: var(--text-primary);
-    min-height: 100vh; overflow-x: hidden;
+.controls { padding: 16px 16px 4px; position: sticky; top: 64px; z-index: 40; background: linear-gradient(var(--bg) 80%, transparent); }
+.controls-row { display: flex; gap: 8px; }
+.controls .search { flex: 1; }
+.controls .search .input { height: 44px; padding-top: 0; padding-bottom: 0; background: var(--surface); border: 1px solid var(--border); }
+.rarity-filters { gap: 8px; padding: 12px 0 8px; }
+.rarity-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.8rem; font-weight: 700; color: var(--text-2);
+    white-space: nowrap;
+    transition: all .2s var(--ease);
 }
+.rarity-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--r, var(--text-3)); }
+.rarity-chip .n { font-size: 0.7rem; color: var(--text-3); }
+.rarity-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rarity-chip.active .n { color: inherit; opacity: .7; }
 
-.inventory-layout {
-    max-width: 1400px; margin: 0 auto; padding: 24px 20px 60px;
-    display: flex; flex-direction: column; gap: 32px;
-}
+.grid-wrap { padding: 8px 16px 0; }
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (min-width: 440px) { .card-grid { gap: 12px; } }
+.card-grid .gcard { animation: fadeUp .4s var(--ease) both; }
+.sk-card { aspect-ratio: 3 / 5.1; border-radius: 14px; }
+.gcard-new { position: absolute; top: 10px; left: 10px; z-index: 1; font-size: 0.56rem; font-weight: 800; background: #22c55e; color: #fff; padding: 2px 6px; border-radius: 6px; }
+.no-match { grid-column: 1 / -1; text-align: center; color: var(--text-3); padding: 30px 10px; font-size: 0.88rem; font-weight: 600; }
 
-/* ========================================================
-   2. HEADER & CONTROLS
-   ======================================================== */
-.inventory-header {
-    display: flex; justify-content: space-between; align-items: center;
-    background: var(--bg-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    padding: 16px 24px; border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.06); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-.header-left, .header-right { display: flex; align-items: center; gap: 16px; }
-.header-left h1 {
-    font-size: 1.75rem; font-weight: 800;
-    background: linear-gradient(135deg, #ffffff 0%, #d7cfff 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-
-.icon-btn {
-    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary); width: 44px; height: 44px; border-radius: 12px;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    font-size: 1.1rem; transition: transform 0.2s;
-}
-.icon-btn:hover { background: rgba(255, 255, 255, 0.12); transform: scale(1.05); }
-
-.primary-btn {
-    background: linear-gradient(135deg, var(--accent-violet) 0%, #7c3aed 100%);
-    border: none; color: white; padding: 12px 22px; border-radius: 14px;
-    font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px;
-    box-shadow: 0 6px 20px rgba(168, 85, 247, 0.3); transition: transform 0.2s;
-}
-.primary-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(168, 85, 247, 0.5); }
-
-.user-profile-mini img {
-    width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
-    border: 2px solid var(--accent-violet);
-}
-
-/* ========================================================
-   3. STATS & FILTERS
-   ======================================================== */
-.stats-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.stat-box {
-    background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.04);
-    border-radius: 20px; padding: 22px 26px; display: flex; align-items: center; gap: 20px;
-}
-.stat-icon {
-    font-size: 1.8rem; color: var(--accent-gold); background: rgba(245, 166, 35, 0.1);
-    width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
-}
-.stat-box:nth-child(2) .stat-icon { color: var(--accent-cyan); background: rgba(34, 211, 238, 0.1); }
-.stat-box:nth-child(3) .stat-icon { color: var(--accent-violet); background: rgba(168, 85, 247, 0.1); }
-.stat-details { display: flex; flex-direction: column; gap: 4px; }
-.stat-label { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
-.stat-value { font-size: 1.6rem; font-weight: 800; color: #fff; }
-
-.controls-container {
-    background: rgba(10, 8, 22, 0.4); padding: 16px 20px; border-radius: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.03); display: flex; justify-content: space-between; gap: 20px;
-}
-.search-wrap { position: relative; flex: 1; max-width: 450px; }
-.search-wrap i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
-.search-input {
-    width: 100%; background: var(--bg-input); border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px; padding: 12px 16px 12px 46px; color: white;
-}
-.search-input:focus { outline: none; border-color: var(--accent-violet); }
-.filters-wrap { display: flex; gap: 12px; }
-.control-dropdown {
-    background: var(--bg-input); border: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--text-primary); padding: 12px 16px; border-radius: 12px; cursor: pointer;
-}
-.control-dropdown option { background: var(--bg-card-solid); color: white; }
-
-/* ========================================================
-   4. VAULT GRID & PREMIUM CARDS
-   ======================================================== */
-.grid-container { min-height: 400px; }
-.card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 25px; width: 100%;
-}
-
-.urja-card {
-    position: relative; background: linear-gradient(145deg, #13131a, #1c1c24);
-    border-radius: 16px; padding: 12px; display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease; overflow: hidden;
-}
-.urja-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6); z-index: 5; }
-
-/* ========================================================
-   IMAGE FITTING FIX (INVENTORY)
-   ======================================================== */
-.urja-card .card-image {
-    width: 100%;
-    height: 280px;
-    max-height: 280px;
-    object-fit: contain;         /* Fits image naturally without cropping */
-    object-position: center;     /* Keeps image perfectly centered */
-    border-radius: 12px; 
-    background: transparent;     /* Prevents awkward solid boxes behind image */
-    margin-bottom: 12px; 
-    transition: transform 0.5s ease;
-}
-.urja-card:hover .card-image { transform: scale(1.03); }
-
-.card-name { font-size: 1.1rem; font-weight: 700; color: #f3f4f6; margin: 8px 0 4px 0; }
-.card-qty-badge {
-    position: absolute; top: 12px; right: 12px;
-    background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.15); color: #fff;
-    padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; z-index: 3;
-}
-.card-rarity { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; padding: 4px 12px; border-radius: 6px; margin-top: 4px; }
-
-/* PREMIUM RARITY GLOWS */
-.urja-card.common { border: 1px solid #4b5563; }
-.urja-card.common:hover { box-shadow: 0 0 15px rgba(75, 85, 99, 0.3); }
-.rarity-common { background: rgba(75, 85, 99, 0.2); color: #9ca3af; }
-
-.urja-card.uncommon { border: 1px solid #0f766e; }
-.urja-card.uncommon:hover { box-shadow: 0 0 20px rgba(15, 118, 110, 0.5); }
-.rarity-uncommon { background: rgba(15, 118, 110, 0.2); color: #2dd4bf; }
-
-.urja-card.rare { border: 1px solid #1d4ed8; }
-.urja-card.rare:hover { box-shadow: 0 0 20px rgba(29, 78, 216, 0.6); }
-.rarity-rare { background: rgba(29, 78, 216, 0.2); color: #60a5fa; }
-
-.urja-card.epic { border: 1px solid #701a75; }
-.urja-card.epic:hover { box-shadow: 0 0 25px rgba(112, 26, 117, 0.7); }
-.rarity-epic { background: rgba(112, 26, 117, 0.2); color: #e879f9; }
-
-.urja-card.mythical { border: 1px solid #be123c; animation: mythicalPulse 3s infinite alternate; }
-.urja-card.mythical:hover { box-shadow: 0 0 30px rgba(190, 18, 60, 0.8); }
-.rarity-mythical { background: rgba(190, 18, 60, 0.2); color: #fb7185; }
-
-@keyframes mythicalPulse { 0% { border-color: #be123c; } 100% { border-color: #f43f5e; } }
-
-/* ========================================================
-   5. LOADING & EMPTY STATES
-   ======================================================== */
-.loading-state, .empty-state {
-    text-align: center; padding: 80px 40px; background: rgba(255,255,255,0.02);
-    border-radius: 24px; border: 1px dashed rgba(255,255,255,0.06);
-}
-.loading-state i { font-size: 2.2rem; color: var(--accent-violet); margin-bottom: 16px; }
-.empty-icon { font-size: 3.5rem; margin-bottom: 20px; }
-.empty-state h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 10px; }
-.empty-state p { color: var(--text-secondary); margin: 0 auto 24px; }
-
-/* ========================================================
-   6. PACK REVEAL OVERLAY
-   ======================================================== */
-.reveal-card img {
-    width: 100%;
-    height: 190px;
-    object-fit: contain;         /* Fits naturally without cropping */
-    object-position: center;     /* Centers correctly */
-    border-radius: 8px;
-    background: transparent;
-    margin-bottom: 10px;
-}
-
-/* ========================================================
-   7. RESPONSIVE COMPLIANT BREAKPOINTS
-   ======================================================== */
-@media (max-width: 900px) {
-    .stats-container { grid-template-columns: 1fr; gap: 12px; }
-    .controls-container { flex-direction: column; align-items: stretch; }
-    .search-wrap { max-width: none; }
-    .filters-wrap { display: grid; grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 550px) {
-    .inventory-header { flex-direction: column; gap: 16px; text-align: center; }
-    .header-right { width: 100%; justify-content: center; }
-    .card-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
-    .urja-card .card-image { height: 200px; max-height: 200px; }
-}
+/* Starter pack */
+.starter { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 360px; }
+.starter-gift { position: relative; width: 170px; height: 170px; display: grid; place-items: center; margin-bottom: 10px; }
+.starter-gift .orb { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 160, 60, .35); animation: orb 3s ease-out infinite; }
+.starter-gift .orb:nth-child(2) { animation-delay: 1.5s; }
+@keyframes orb { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.starter-gift .gift { font-size: 5.5rem; filter: drop-shadow(0 0 40px rgba(255, 140, 40, .8)); animation: giftFloat 2.6s ease-in-out infinite; }
+@keyframes giftFloat { 50% { transform: translateY(-10px) rotate(-4deg); } }
+.starter h2 { font-size: 1.8rem; }
+.starter .btn { margin-top: 22px; }
+.reveal-count { font-size: 0.86rem; color: rgba(255,255,255,.65); font-weight: 700; margin-top: 4px; }

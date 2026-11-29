@@ -2,99 +2,160 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UrjaRise | Edit Profile</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My profile · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
+    <link rel="stylesheet" href="user-profile.css">
     <link rel="stylesheet" href="profile.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="Favicon.png">
 </head>
 <body>
-    <canvas id="particle-canvas"></canvas>
+<div class="app">
 
-    <div class="container">
-        <header>
-            <button class="back-btn" onclick="window.history.back()"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2>Edit Profile</h2>
-            <button class="settings-btn"><i class="fa-solid fa-gear"></i></button>
-        </header>
-
-        <div class="profile-section">
-            <h1 class="brand-title">UrjaRise</h1>
-            <div class="avatar-wrapper">
-                <img id="profile-avatar" class="profile-avatar" src="" alt="Profile Picture">
-                <div class="default-avatar" id="default-avatar">
-                    <i class="fa-solid fa-user"></i>
-                </div>
-            </div>
-            <p class="change-photo-text">Google Profile Photo</p>
+    <header class="topbar" id="topbar">
+        <div class="topbar-title">
+            <h1>My profile</h1>
+            <p id="topHandle">&nbsp;</p>
         </div>
+        <div class="topbar-actions">
+            <button class="icon-btn" id="shareBtn" aria-label="Share my profile"><i class="fas fa-arrow-up-from-bracket"></i></button>
+            <button class="icon-btn icon-btn-danger" id="logoutBtn" aria-label="Log out"><i class="fas fa-arrow-right-from-bracket"></i></button>
+        </div>
+    </header>
 
-        <main class="profile-card">
-            <div class="form-group">
-                <label>Username</label>
-                <div class="input-container">
-                    <i class="fa-solid fa-at icon-accent"></i>
-                    <input type="text" id="username-input" placeholder="Username">
+    <section class="profile-card">
+        <div class="cover" aria-hidden="true">
+            <div class="cover-orb one"></div>
+            <div class="cover-orb two"></div>
+        </div>
+        <div class="profile-top">
+            <div class="avatar-wrap">
+                <span class="avatar-ring big-ring"><img id="profile-avatar" class="avatar" style="--size:96px" alt=""></span>
+            </div>
+            <div class="profile-actions">
+                <button class="btn btn-primary btn-sm" id="editProfileBtn"><i class="fas fa-pen"></i> Edit profile</button>
+            </div>
+        </div>
+        <div class="profile-info">
+            <h1 id="nameEl"><span class="skeleton sk-line" style="width:160px"></span></h1>
+            <p class="profile-handle" id="handleEl"></p>
+            <p class="bio" id="bioEl" hidden></p>
+            <div class="goal-chip" id="goalEl" hidden><i class="fas fa-bullseye"></i><span id="goalText"></span></div>
+            <button class="complete-hint" id="completeHint" hidden><i class="fas fa-wand-magic-sparkles"></i> Add a bio and a goal so friends know what you're working on</button>
+        </div>
+        <div class="stats">
+            <div class="stat-cell"><strong id="display-points">—</strong><span>⚡ Points</span></div>
+            <div class="stat-cell"><strong id="display-rank">—</strong><span>🏆 Rank</span></div>
+            <div class="stat-cell"><strong id="display-streak">—</strong><span>🔥 Streak</span></div>
+            <div class="stat-cell"><strong id="display-posts">—</strong><span>📝 Posts</span></div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-head">
+            <h3><i class="fas fa-layer-group"></i> Card vault <span class="count-pill" id="cardsCount">0</span></h3>
+            <a class="link" href="inventory.html">View all</a>
+        </div>
+        <div class="hscroll vault" id="cardsRow">
+            <div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>
+        </div>
+        <div class="empty mini-empty" id="cardsEmpty" hidden>
+            <p>No cards yet. <a class="link" href="inventory.html">Open your starter pack →</a></p>
+        </div>
+    </section>
+
+    <section class="section" id="friendsSection" hidden>
+        <div class="section-head">
+            <h3><i class="fas fa-user-group"></i> Growth friends <span class="count-pill" id="friendsCount">0</span></h3>
+        </div>
+        <div class="hscroll friends-row" id="friendsRow"></div>
+    </section>
+
+    <section class="section">
+        <div class="section-head">
+            <h3><i class="fas fa-bolt"></i> My progress <span class="count-pill" id="postsCount">0</span></h3>
+        </div>
+        <div class="posts" id="postsList">
+            <div class="skeleton sk-post"></div>
+        </div>
+        <div class="empty" id="postsEmpty" hidden>
+            <div class="empty-icon">🚀</div>
+            <h4>No progress logged yet</h4>
+            <p>Your first log starts your streak and earns ⚡ 8 points.</p>
+            <a class="btn btn-primary" href="feed.html?compose=1"><i class="fas fa-plus"></i> Log progress</a>
+        </div>
+    </section>
+</div>
+
+<a class="fab" href="feed.html?compose=1" aria-label="Log progress"><i class="fas fa-plus"></i></a>
+
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab active" aria-current="page"><i class="fas fa-user"></i><span>Profile</span></a>
+</nav>
+
+<!-- Edit profile sheet -->
+<div class="sheet-backdrop" id="editSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <div>
+                <h3 id="editTitle">Edit profile</h3>
+                <p id="editSub">This is how the community sees you</p>
+            </div>
+            <button class="icon-btn" data-close-sheet id="editClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="sheet-body">
+            <div class="edit-photo">
+                <img id="editAvatar" class="avatar" style="--size:64px" alt="">
+                <div>
+                    <strong>Profile photo</strong>
+                    <span>Synced from your Google account</span>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Display Name</label>
-                <div class="input-container">
-                    <i class="fa-regular fa-face-smile icon-accent"></i>
-                    <input type="text" id="display-name-input" placeholder="Display Name">
+            <div class="field">
+                <label class="label" for="username-input">Username</label>
+                <div class="input-icon">
+                    <i class="fas fa-at"></i>
+                    <input type="text" id="username-input" class="input" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. varad_codes">
+                </div>
+                <div class="field-hint" id="usernameHint">3–20 characters: letters, numbers, _ and .</div>
+            </div>
+
+            <div class="field">
+                <label class="label" for="display-name-input">Display name</label>
+                <div class="input-icon">
+                    <i class="far fa-face-smile"></i>
+                    <input type="text" id="display-name-input" class="input" maxlength="40" placeholder="Your name">
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Bio</label>
-                <div class="input-container textarea-container">
-                    <i class="fa-solid fa-feather-pointed icon-accent"></i>
-                    <textarea id="bio-input" maxlength="300" placeholder="Tell us about yourself champ"></textarea>
-                </div>
-                <div class="counter" id="bio-counter">0/300</div>
+            <div class="field">
+                <label class="label" for="bio-input">Bio</label>
+                <textarea id="bio-input" class="textarea" maxlength="300" placeholder="Tell us about yourself, champ"></textarea>
+                <div class="field-foot"><span id="bio-counter">0/300</span></div>
             </div>
 
-            <div class="form-group">
-                <label>Main Goal</label>
-                <div class="input-container textarea-container"> 
-                    <i class="fa-solid fa-bullseye icon-accent"></i>
-                    <textarea id="goal-input" maxlength="250" placeholder="What's the big goal?"></textarea>
-                </div>
-                <div class="counter" id="goal-counter">0/250</div>
+            <div class="field">
+                <label class="label" for="goal-input">Main goal</label>
+                <textarea id="goal-input" class="textarea textarea-sm" maxlength="250" placeholder="What's the big goal?"></textarea>
+                <div class="field-foot"><span id="goal-counter">0/250</span></div>
             </div>
 
-            <button class="save-button">
-                <i class="fa-solid fa-floppy-disk"></i> Save Profile
-            </button>
-        </main>
-
-        <section class="stats-row">
-            <div class="stat-box">
-                <div class="stat-icon bg-orange"><i class="fa-solid fa-fire"></i></div>
-                <span class="stat-num" id="display-streak">0</span>
-                <span class="stat-label">Streaks</span>
-            </div>
-            <div class="stat-box">
-                <div class="stat-icon bg-red"><i class="fa-solid fa-file-lines"></i></div>
-                <span class="stat-num" id="display-posts">0</span>
-                <span class="stat-label">Posts</span>
-            </div>
-            <div class="stat-box">
-                <div class="stat-icon bg-purple"><i class="fa-solid fa-crown"></i></div>
-                <span class="stat-num" id="display-points">0</span>
-                <span class="stat-label">Points</span>
-            </div>
-        </section>
-
-        <nav class="bottom-nav">
-            <div class="nav-item"><i class="fa-solid fa-house"></i><span>Home</span></div>
-            <div class="nav-item"><i class="fa-solid fa-compass"></i><span>Feed</span></div>
-            <div class="nav-item"><i class="fa-solid fa-bolt"></i><span>Streaks</span></div>
-            <div class="nav-item active"><i class="fa-solid fa-user"></i><span>Profile</span></div>
-        </nav>
+            <button class="btn btn-primary btn-lg btn-block save-button" id="saveBtn"><i class="fas fa-check"></i> Save profile</button>
+        </div>
     </div>
+</div>
 
-    <script type="module" src="profile.js"></script>
+<script type="module" src="profile.js"></script>
 </body>
 </html>

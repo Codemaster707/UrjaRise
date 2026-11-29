@@ -1,605 +1,115 @@
-/* ========================================================
-   1. COLOR TOKENS & CYBERPUNK THEME SYSTEM
-   ======================================================== */
-:root {
-    --bg-main: radial-gradient(circle at 50% -20%, #1e0b36 0%, #08040c 60%, #030106 100%);
-    --bg-surface: rgba(18, 10, 28, 0.65);
-    --bg-surface-solid: #0d0714;
-    --border-color: rgba(255, 107, 0, 0.18);
-    --border-glow: rgba(255, 107, 0, 0.4);
-    
-    /* UrjaRise Brand Neon Palette */
-    --accent-orange: #ff6b00;
-    --accent-orange-glow: rgba(255, 107, 0, 0.5);
-    --accent-cyan: #00f0ff;
-    --accent-cyan-glow: rgba(0, 240, 255, 0.4);
-    --accent-purple: #9d4edd;
-    
-    --text-primary: #ffffff;
-    --text-secondary: rgba(226, 218, 240, 0.65);
-    
-    /* Rarity Grade Vectors */
-    --rarity-common: linear-gradient(135deg, #4b5563 0%, #1f2937 100%);
-    --rarity-uncommon: linear-gradient(135deg, #0d9488 0%, #115e59 100%);
-    --rarity-rare: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
-    --rarity-epic: linear-gradient(135deg, #9333ea 0%, #581c87 100%);
-    --rarity-mythical: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
-}
+/* UrjaRise — Store */
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+.wallet { display: flex; gap: 6px; }
+.wallet-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 36px; padding: 0 11px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.8rem;
 }
+.wallet-chip strong { font-weight: 800; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.wallet-chip.bump { animation: bump .5s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.15); } }
 
-body {
-    background: var(--bg-main);
-    background-attachment: fixed;
-    color: var(--text-primary);
-    min-height: 100vh;
-    overflow-x: hidden;
+/* ---------- Daily deal ---------- */
+.deal { margin: 4px 16px 0; }
+.deal-card {
+    position: relative; overflow: hidden;
+    display: flex; gap: 16px; align-items: center;
+    padding: 18px;
+    border-radius: var(--radius-xl);
+    color: #fff;
+    background:
+        radial-gradient(70% 90% at 15% 30%, color-mix(in srgb, var(--r) 45%, transparent), transparent 70%),
+        linear-gradient(150deg, #231a14 0%, #0f0b09 100%);
+    box-shadow: 0 30px 60px -30px rgba(30, 15, 5, .9);
 }
-
-/* Background Cyber Grid Lines */
-body::before {
-    content: '';
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background-image: 
-        linear-gradient(rgba(255, 107, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 107, 0, 0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
+.deal-card::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px);
+    background-size: 14px 14px;
     pointer-events: none;
-    z-index: -1;
 }
+.deal-art { position: relative; width: 118px; flex-shrink: 0; transform: rotate(-4deg); transition: transform .4s var(--spring); }
+.deal-card:hover .deal-art { transform: rotate(0) scale(1.03); }
+.deal-art img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 70%, transparent), 0 20px 40px -12px color-mix(in srgb, var(--r) 90%, transparent); }
+.deal-info { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.deal-eyebrow { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 0.64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.12); }
+.deal-info h3 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.deal-price { display: flex; align-items: baseline; gap: 8px; font-weight: 800; font-size: 1.25rem; }
+.deal-price s { font-size: 0.85rem; opacity: .45; font-weight: 700; }
+.deal-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; font-weight: 700; opacity: .75; }
+.deal-info .btn { margin-top: 6px; align-self: flex-start; background: rgba(255,255,255,.12); color: #fff; }
+.owned-pill { font-size: 0.62rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(255, 211, 107, .18); color: #ffd36b; }
 
-.store-layout {
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 32px 20px 80px;
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-}
-
-/* ========================================================
-   2. GLASSMORPHIC HEADER COMPONENTS
-   ======================================================== */
-.store-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    padding: 16px 28px;
-    border-radius: 20px;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-.header-left, .header-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.store-header h1 {
-    font-size: 2rem;
-    font-weight: 900;
-    background: linear-gradient(135deg, #ffffff 30%, var(--accent-orange) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -0.5px;
-    text-shadow: 0 0 20px var(--accent-orange-glow);
-}
-
-.icon-btn {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    transition: all 0.2s ease;
-}
-
-.icon-btn:hover {
-    background: var(--accent-orange);
-    color: #000000;
-    box-shadow: 0 0 15px var(--accent-orange-glow);
-    transform: translateY(-2px);
-}
-
-.currency-display {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: rgba(5, 2, 9, 0.8);
-    border: 1px solid var(--border-color);
-    padding: 8px 16px;
-    border-radius: 14px;
-    font-weight: 700;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
-}
-
-.currency-icon { font-size: 1.2rem; }
-.icon-up { filter: drop-shadow(0 0 8px #ffd700); color: #ffd700; }
-.icon-dust { filter: drop-shadow(0 0 8px #c084fc); color: #c084fc; }
-.currency-amount { font-variant-numeric: tabular-nums; font-size: 1.1rem; }
-
-.user-profile-mini img {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--accent-orange);
-    box-shadow: 0 0 12px var(--accent-orange-glow);
-}
-
-/* ========================================================
-   3. SECTIONS & LAYOUT HEADERS
-   ======================================================== */
-.store-section {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.section-title-wrap {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.section-title {
-    font-size: 1.4rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #ffffff;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.section-title i {
-    color: var(--accent-orange);
-    filter: drop-shadow(0 0 8px var(--accent-orange-glow));
-}
-
-.countdown-timer {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--accent-cyan);
-    background: rgba(0, 240, 255, 0.08);
-    border: 1px solid rgba(0, 240, 255, 0.2);
-    padding: 6px 14px;
-    border-radius: 20px;
-    box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
-}
-
-/* ========================================================
-   4. FEATURED DEAL (VAULT CONTRACT ENGINE)
-   ======================================================== */
-.daily-contract-card {
-    background: linear-gradient(135deg, rgba(25, 12, 40, 0.8), rgba(9, 4, 15, 0.95));
-    border: 1px solid var(--accent-orange);
+/* ---------- Packs ---------- */
+.packs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pack {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
     border-radius: 24px;
-    padding: 40px;
-    display: flex;
-    gap: 50px;
-    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    transition: transform .25s var(--ease), box-shadow .25s;
+}
+.pack:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.pack-art {
     position: relative;
+    height: 118px;
+    display: grid; place-items: center;
+    background: var(--pack-grad);
     overflow: hidden;
-    box-shadow: 0 0 35px rgba(255, 107, 0, 0.15), inset 0 0 20px rgba(255, 107, 0, 0.05);
 }
+.pack-art::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 10px, transparent 10px 20px); }
+.pack-emoji { position: relative; z-index: 1; font-size: 3.4rem; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); transition: transform .35s var(--spring); }
+.pack:hover .pack-emoji { transform: scale(1.12) rotate(-6deg); }
+.pack-size { position: absolute; top: 10px; left: 10px; z-index: 1; font-size: 0.66rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.28); color: #fff; backdrop-filter: blur(4px); }
+.pack-body { padding: 12px 12px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.pack-body h4 { font-size: 0.98rem; font-weight: 800; letter-spacing: -0.01em; }
+.pack-body p { font-size: 0.74rem; color: var(--text-3); font-weight: 600; line-height: 1.35; min-height: 30px; }
+.odds-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.odds-bar span { height: 100%; background: var(--r); }
+.odds-list { display: grid; gap: 3px; }
+.odds-row { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 700; color: var(--text-2); }
+.odds-row i { width: 7px; height: 7px; border-radius: 50%; background: var(--r); }
+.odds-row b { margin-left: auto; color: var(--text); font-weight: 800; }
+.pack .btn { margin-top: auto; width: 100%; height: 42px; font-size: 0.86rem; }
+.pack .btn.need { background: var(--surface-2); color: var(--text-3); box-shadow: none; }
 
-.daily-contract-card::after {
-    content: 'EXCLUSIVE';
-    position: absolute;
-    top: 25px; right: -35px;
-    background: var(--accent-orange);
-    color: #000;
-    font-weight: 900;
-    font-size: 0.75rem;
-    padding: 6px 40px;
-    transform: rotate(45deg);
-    box-shadow: 0 0 15px var(--accent-orange-glow);
-}
+.pack-basic { --pack-grad: linear-gradient(140deg, #5eead4, #0d9488); }
+.pack-growth { --pack-grad: linear-gradient(140deg, #93c5fd, #2563eb); }
+.pack-discipline { --pack-grad: linear-gradient(140deg, #ffb347, #f04a0c); }
+.pack-legendary { --pack-grad: linear-gradient(140deg, #fde68a, #f59e0b 45%, #b45309); }
+.pack-legendary { box-shadow: var(--shadow), 0 0 0 1.5px rgba(245, 158, 11, .45); }
 
-.deal-card-preview {
-    width: 280px;
-    height: 390px;
-    flex-shrink: 0;
-    border-radius: 18px;
-    padding: 12px;
-    background: #090510;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    position: relative;
-    transition: transform 0.3s ease;
-}
+/* ---------- Codex ---------- */
+.codex { padding: 6px; }
+.codex-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; }
+.codex-row + .codex-row { border-top: 1px solid var(--border); }
+.codex-gem { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 15%, transparent); color: var(--r); font-size: 0.9rem; }
+.codex-row strong { display: block; font-size: 0.9rem; font-weight: 800; }
+.codex-row span { font-size: 0.76rem; color: var(--text-3); font-weight: 600; }
+.codex-row .chip { margin-left: auto; }
 
-.deal-card-preview:hover {
-    transform: scale(1.03);
-}
+/* ---------- Coming soon ---------- */
+.soon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.soon { padding: 16px; border-radius: 22px; border: 1.5px dashed var(--border-strong); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.soon-icon { font-size: 1.6rem; }
+.soon h4 { font-size: 0.92rem; font-weight: 800; margin: 6px 0 3px; }
+.soon p { font-size: 0.76rem; color: var(--text-3); font-weight: 600; line-height: 1.4; }
 
-.card-front-content {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-}
+/* ---------- Opening overlay ---------- */
+.opening { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.opening .spinner { margin-top: 18px; width: 22px; height: 22px; color: #ff9a3c; }
+.dust-total { margin: 6px 0 0; font-weight: 800; color: #ffd36b; font-size: 0.92rem; }
+.error-icon { font-size: 3.2rem; margin-bottom: 10px; }
+.reveal-overlay .reveal-actions { margin-top: 4px; }
 
-.deal-card-preview .opened-card-image {
-    width: 100%;
-    height: 290px;
-    object-fit: contain;
-    border-radius: 12px;
-    background: #000000;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.card-front-title {
-    font-size: 1.1rem;
-    font-weight: 800;
-    color: #ffffff;
-    margin-top: 8px;
-}
-
-.card-front-rarity-lbl {
-    font-size: 0.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    letter-spacing: 1px;
-}
-
-/* RARITY BORDERS & GLOWS */
-.deal-card-preview.border-common { border-color: #6b7280; box-shadow: 0 0 15px rgba(107, 114, 128, 0.3); }
-.deal-card-preview.border-uncommon { border-color: #0d9488; box-shadow: 0 0 20px rgba(13, 148, 136, 0.4); }
-.deal-card-preview.border-rare { border-color: #2563eb; box-shadow: 0 0 20px rgba(37, 99, 235, 0.5); }
-.deal-card-preview.border-epic { border-color: #9333ea; box-shadow: 0 0 25px rgba(147, 51, 234, 0.6); }
-.deal-card-preview.border-mythical { border-color: #e11d48; box-shadow: 0 0 30px rgba(225, 29, 72, 0.8); }
-
-.deal-info-pane {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    flex: 1;
-}
-
-.deal-badge {
-    align-self: flex-start;
-    background: rgba(255, 107, 0, 0.15);
-    color: var(--accent-orange);
-    font-size: 0.8rem;
-    font-weight: 800;
-    padding: 6px 14px;
-    border-radius: 30px;
-    border: 1px solid var(--accent-orange);
-    letter-spacing: 1px;
-}
-
-.deal-info-pane h3 {
-    font-size: 2.2rem;
-    font-weight: 900;
-    color: #ffffff;
-    line-height: 1.2;
-}
-
-.deal-info-pane p {
-    color: var(--text-secondary);
-    line-height: 1.6;
-    font-size: 1rem;
-}
-
-.price-tag {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 2rem;
-    font-weight: 900;
-}
-
-.original-price {
-    font-size: 1.3rem;
-    color: rgba(255, 255, 255, 0.3);
-    text-decoration: line-through;
-}
-
-.purchase-btn {
-    background: linear-gradient(135deg, var(--accent-orange) 0%, #cc5500 100%);
-    color: #ffffff;
-    border: none;
-    padding: 16px 32px;
-    border-radius: 14px;
-    font-size: 1.1rem;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    max-width: 260px;
-    box-shadow: 0 6px 20px var(--accent-orange-glow);
-    transition: all 0.2s ease;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.purchase-btn:hover:not(:disabled) {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 30px rgba(255, 107, 0, 0.7);
-    filter: brightness(1.1);
-}
-
-.purchase-btn:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-    filter: grayscale(1);
-}
-
-/* ========================================================
-   5. BOOSTER PACK BOUTIQUE GRID & ODDS SUMMARY
-   ======================================================== */
-.packs-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 24px;
-}
-
-.pack-card {
-    background: var(--bg-surface-solid);
-    border: 1px solid var(--border-color);
-    border-radius: 22px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    position: relative;
-    transition: all 0.3s ease;
-}
-
-.pack-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--accent-orange);
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px var(--accent-orange-glow);
-}
-
-.pack-size-badge {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 30px;
-    color: var(--accent-cyan);
-}
-
-.pack-art-wrap {
-    font-size: 4rem;
-    margin: 16px 0 12px;
-    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.8));
-    transition: transform 0.3s ease;
-}
-
-.pack-card:hover .pack-art-wrap {
-    transform: scale(1.15) rotate(5deg);
-}
-
-.pack-card h3 {
-    font-size: 1.3rem;
-    font-weight: 800;
-    margin-bottom: 8px;
-    color: #ffffff;
-}
-
-.pack-card p {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    line-height: 1.4;
-    min-height: 48px;
-    margin-bottom: 16px;
-}
-
-.pack-odds-summary {
-    width: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin-bottom: 20px;
-    font-size: 0.75rem;
-}
-
-.odds-line {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 4px;
-    color: var(--text-secondary);
-}
-
-.odds-line.bold {
-    color: #ffffff;
-    font-weight: 800;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 4px;
-    margin-bottom: 6px;
-    text-transform: uppercase;
-}
-
-.pack-card .purchase-btn {
-    width: 100%;
-    padding: 12px;
-    border-radius: 12px;
-    font-size: 1rem;
-    max-width: none;
-}
-
-/* ========================================================
-   6. PACK OPENING OVERLAY MODAL
-   ======================================================== */
-.pack-opening-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(3, 1, 6, 0.95);
-    backdrop-filter: blur(25px);
-    -webkit-backdrop-filter: blur(25px);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-
-.animation-stage {
-    max-width: 750px;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.vibrating-pack {
-    font-size: 8rem;
-    margin-bottom: 24px;
-    animation: packShake 0.4s infinite alternate ease-in-out;
-    filter: drop-shadow(0 0 40px var(--accent-orange-glow));
-}
-
-.opening-title {
-    font-size: 1.8rem;
-    font-weight: 900;
-    color: #ffffff;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-@keyframes packShake {
-    0% { transform: translate(-3px, -2px) rotate(-2deg); }
-    100% { transform: translate(3px, 2px) rotate(2deg); }
-}
-
-/* ========================================================
-   7. CODEX GUIDES & PLACEHOLDERS
-   ======================================================== */
-.rarity-guide-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-}
-
-.guide-box {
-    background: var(--bg-surface-solid);
-    border: 1px solid var(--border-color);
-    padding: 16px;
-    border-radius: 16px;
-}
-
-.guide-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 800;
-    font-size: 0.95rem;
-    margin-bottom: 6px;
-}
-
-.color-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-}
-
-.guide-examples {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-}
-
-.placeholder-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
-.placeholder-card {
-    background: var(--bg-surface-solid);
-    border: 1px dashed rgba(255, 255, 255, 0.15);
-    border-radius: 20px;
-    padding: 28px;
-    text-align: center;
-    position: relative;
-    opacity: 0.7;
-}
-
-.badge-locked {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    font-size: 0.65rem;
-    font-weight: 900;
-    padding: 4px 10px;
-    border-radius: 6px;
-    letter-spacing: 1px;
-}
-
-.placeholder-icon {
-    font-size: 2.2rem;
-    margin-bottom: 12px;
-    color: var(--accent-purple);
-}
-
-.placeholder-card h3 {
-    font-size: 1.2rem;
-    margin-bottom: 6px;
-}
-
-.placeholder-card p {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    line-height: 1.4;
-}
-
-/* ========================================================
-   8. MOBILE RESPONSIVENESS
-   ======================================================== */
-@media (max-width: 768px) {
-    .store-layout { padding: 16px 12px 40px; }
-    .store-header h1 { font-size: 1.4rem; }
-    .daily-contract-card {
-        flex-direction: column;
-        padding: 24px;
-        gap: 24px;
-        text-align: center;
-    }
-    .deal-card-preview {
-        width: 100%;
-        max-width: 260px;
-    }
-    .deal-badge { align-self: center; }
-    .purchase-btn { margin: 0 auto; }
-    .placeholder-grid { grid-template-columns: 1fr; }
+@media (max-width: 370px) {
+    .packs, .soon-grid { grid-template-columns: 1fr; }
+    .wallet-chip.dust { display: none; }
 }

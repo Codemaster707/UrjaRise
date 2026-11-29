@@ -2,100 +2,83 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Urja Card Inventory</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My collection · UrjaRise</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
     <link rel="stylesheet" href="inventory.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-    <div class="inventory-layout">
-        <header class="inventory-header">
-            <div class="header-left">
-                <button id="backBtn" class="icon-btn"><i class="fas fa-arrow-left"></i></button>
-                <h1>My Collection</h1>
-            </div>
-            <div class="header-right">
-                <button id="visitStoreBtn" class="primary-btn">
-                    <i class="fas fa-store"></i> Visit Urja Store
-                </button>
-                <div class="user-profile-mini">
-                    <img id="userAvatar" src="https://via.placeholder.com/40" alt="Avatar">
-                </div>
-            </div>
-        </header>
+<div class="app">
+    <header class="topbar" id="topbar">
+        <a href="profile.html" class="avatar-ring" aria-label="My profile">
+            <img id="userAvatar" class="avatar" style="--size:40px" alt="">
+        </a>
+        <div class="topbar-title">
+            <h1>My collection</h1>
+            <p id="topSub">Growth card vault</p>
+        </div>
+        <a href="store.html" class="btn btn-primary btn-sm" id="visitStoreBtn"><i class="fas fa-store"></i> Store</a>
+    </header>
 
-        <section class="stats-container">
-            <div class="stat-box">
-                <i class="fas fa-layer-group stat-icon"></i>
-                <div class="stat-details">
-                    <span class="stat-label">Total Cards Owned</span>
-                    <h2 id="totalCardsOwned">0</h2>
-                </div>
-            </div>
-            <div class="stat-box">
-                <i class="fas fa-gem stat-icon"></i>
-                <div class="stat-details">
-                    <span class="stat-label">Unique Cards</span>
-                    <h2 id="uniqueCardsOwned">0</h2>
-                </div>
-            </div>
-            <div class="stat-box">
-                <i class="fas fa-chart-pie stat-icon"></i>
-                <div class="stat-details">
-                    <span class="stat-label">Collection Progress</span>
-                    <h2 id="collectionProgress">0 / 90</h2>
-                </div>
-            </div>
-        </section>
+    <section class="collection-hero" id="statsHero">
+        <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" class="ring-track"></circle>
+                <circle cx="60" cy="60" r="50" class="ring-fill" id="ringFill"></circle>
+            </svg>
+            <div class="ring-text"><strong id="progressPct">0%</strong><span>complete</span></div>
+        </div>
+        <div class="hero-stats">
+            <div><span>Collection</span><strong id="collectionProgress">0 / 0</strong></div>
+            <div><span>Unique cards</span><strong id="uniqueCardsOwned">0</strong></div>
+            <div><span>Total owned</span><strong id="totalCardsOwned">0</strong></div>
+        </div>
+    </section>
 
-        <section class="controls-container">
-            <div class="search-bar">
-                <i class="fas fa-search"></i>
-                <input type="text" id="searchInput" placeholder="Search cards by number ID...">
+    <section class="controls" id="controls">
+        <div class="controls-row">
+            <div class="input-icon search">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="search" id="searchInput" class="input" inputmode="numeric" placeholder="Search by card number">
             </div>
-            
-            <div class="filter-sort-group">
-                <select id="filterSelect" class="control-dropdown">
-                    <option value="All">All Rarities</option>
-                    <option value="Common">Common</option>
-                    <option value="Rare">Rare</option>
-                    <option value="Uncommon">Uncommon</option>
-                    <option value="Epic">Epic</option>
-                    <option value="Mythical">Mythical</option>
-                </select>
+            <select id="sortSelect" class="select" aria-label="Sort cards">
+                <option value="newest">Newest</option>
+                <option value="number">Number</option>
+                <option value="rarity">Rarity</option>
+                <option value="quantity">Quantity</option>
+            </select>
+        </div>
+        <div class="hscroll rarity-filters" id="filterChips" role="tablist" aria-label="Filter by rarity"></div>
+    </section>
 
-                <select id="sortSelect" class="control-dropdown">
-                    <option value="newest">Newest First</option>
-                    <option value="alphabetical">Card Number (Low-High)</option>
-                    <option value="rarity">Rarity (High to Low)</option>
-                    <option value="quantity">Quantity Owned</option>
-                </select>
-            </div>
-        </section>
+    <main class="grid-wrap">
+        <div class="card-grid" id="cardGrid">
+            <div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>
+            <div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div>
+        </div>
+        <div class="empty" id="emptyState" hidden>
+            <div class="empty-icon">🎴</div>
+            <h4 id="emptyTitle">No cards yet</h4>
+            <p id="emptyText">Visit the Urja Store and open your first pack to start your collection.</p>
+            <a href="store.html" class="btn btn-primary" id="goToStoreBtn"><i class="fas fa-store"></i> Visit Urja Store</a>
+        </div>
+    </main>
+</div>
 
-        <main class="grid-container">
-            <div id="loadingIndicator" class="loading-state">
-                <i class="fas fa-circle-notch fa-spin"></i> Loading your vault...
-            </div>
-            <div id="cardGrid" class="card-grid"></div>
-            
-            <div id="emptyState" class="empty-state" style="display: none;">
-                <div class="empty-icon">🎴</div>
-                <h3>No cards yet.</h3>
-                <p>Visit the Urja Store and open your first pack to start your collection.</p>
-                <button id="goToStoreBtn" class="primary-btn">Visit Urja Store</button>
-            </div>
-        </main>
-    </div>
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab active" aria-current="page"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab"><i class="fas fa-user"></i><span>Profile</span></a>
+</nav>
 
-    <script type="module" src="inventory.js"></script>
-    <script>
-        document.getElementById("visitStoreBtn").addEventListener("click", () => {
-            window.location.href = "store.html";
-        });
-        document.getElementById("goToStoreBtn").addEventListener("click", () => {
-            window.location.href = "store.html";
-        });
-    </script>
+<script type="module" src="inventory.js"></script>
 </body>
 </html>

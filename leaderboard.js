@@ -1,120 +1,105 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// UrjaRise — Leaderboard
+import {
+    collection, doc, query, where, orderBy, limit, onSnapshot, getCountFromServer
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+    db, requireAuth, startPresence, escapeHTML, displayName, handle, avatarImg, setAvatar,
+    formatNumber, effectiveStreak, toast
+} from "./urja-core.js";
 
-// Exact Verified Firebase Connection Configurations
-const firebaseConfig = {
-    apiKey: "AIzaSyDKuxeqnc0hrqcb8ISBfWiuqIUmAgSFxFQ", 
-    authDomain: "urjarise-auth.firebaseapp.com",
-    projectId: "urjarise-auth",
-    storageBucket: "urjarise-auth.firebasestorage.app",
-    messagingSenderId: "293342690348",
-    appId: "1:293342690348:web:a830c623dfa57b130c6589"
-};
+const $ = (id) => document.getElementById(id);
+const TOP_N = 25;
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+let me = null;
+let myData = null;
+let top = [];
 
-const podiumContainer = document.getElementById("podiumContainer");
-const rankingsList = document.getElementById("rankingsList");
-const shimmerLoader = document.getElementById("shimmerLoader");
+window.addEventListener("scroll", () => $("topbar").classList.toggle("is-scrolled", scrollY > 4), { passive: true });
 
-// Session Access Security Verification Routing
-onAuthStateChanged(auth, async (user) => {
-    if (user) {
-        try {
-            const userRef = doc(db, "users", user.uid);
-            
-            // Mark user as active/online upon arriving at the leaderboard
-            await updateDoc(userRef, { isOnline: true });
-            
-            // Initiate the real-time leaderboard dashboard update loop
-            initializeLeaderboardSync();
-        } catch (error) {
-            console.error("Failed to update leaderboard presence state:", error);
-            // Fallback: run dashboard sync anyway if update fails
-            initializeLeaderboardSync();
-        }
-    } else {
-        // Force unauthenticated/logged-out sessions back to the portal page
-        window.location.href = "index.html";
-        return;
-    }
+requireAuth((user) => {
+    me = user;
+    startPresence(user.uid); // before: set isOnline=true and never cleared it
+    onSnapshot(doc(db, "users", user.uid), (s) => { myData = s.data() || {}; renderMyRank(); });
+    onSnapshot(query(collection(db, "users"), orderBy("urjaPoints", "desc"), limit(TOP_N)), (snap) => {
+        top = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+        render();
+        renderMyRank();
+    }, (err) => {
+        console.error("Leaderboard:", err);
+        $("rankingsList").innerHTML = `<div class="empty"><div class="empty-icon">📡</div><h4>Couldn't load rankings</h4><p>Check your connection and refresh.</p></div>`;
+        toast("Leaderboard failed to sync.", { type: "error" });
+    });
 });
 
-// Setup Real-time Active Snapshot stream query mapping
-function initializeLeaderboardSync() {
-    const leaderboardQuery = query(
-        collection(db, "users"),
-        orderBy("urjaPoints", "desc"),
-        limit(10)
-    );
+function profileHref(uid) { return uid === me.uid ? "profile.html" : `user-profile.html?uid=${encodeURIComponent(uid)}`; }
 
-    onSnapshot(leaderboardQuery, (snapshot) => {
-        // Drop Shimmer Layout elements instantly
-        if (shimmerLoader) shimmerLoader.style.display = "none";
-        podiumContainer.innerHTML = "";
-        
-        // Wipe old trailing node rows securely
-        const activeRows = rankingsList.querySelectorAll(".ranking-row");
-        activeRows.forEach(row => row.remove());
+function render() {
+    const podium = $("podiumContainer");
+    const list = $("rankingsList");
+    if (!top.length) {
+        podium.hidden = true;
+        list.innerHTML = `<div class="empty"><div class="empty-icon">🏆</div><h4>No rankings yet</h4><p>Log progress to earn points and claim the top spot.</p><a class="btn btn-primary" href="feed.html?compose=1">Log progress</a></div>`;
+        return;
+    }
 
-        if (snapshot.empty) {
-            rankingsList.innerHTML = `<div style="text-align:center; padding:50px; color:#999;">No leaderboard rankings available yet 🚀</div>`;
-            return;
-        }
+    podium.hidden = false;
+    const order = [1, 0, 2]; // 2nd, 1st, 3rd
+    podium.innerHTML = order.map((i) => {
+        const u = top[i];
+        const rank = i + 1;
+        if (!u) return `<div class="podium-spot rank-${rank}" aria-hidden="true"><div class="pedestal" style="opacity:.35">${rank}</div></div>`;
+        const size = rank === 1 ? 84 : 64;
+        return `
+            <a class="podium-spot rank-${rank} ${u.uid === me.uid ? "is-me" : ""}" href="${profileHref(u.uid)}">
+                <div class="podium-avatar">
+                    ${rank === 1 ? `<i class="fas fa-crown crown"></i>` : ""}
+                    ${avatarImg(u.photoURL, displayName(u), "avatar", size)}
+                    <span class="podium-medal">${rank}</span>
+                </div>
+                <div class="podium-name">${escapeHTML(displayName(u))}</div>
+                <div class="podium-pts">⚡ ${formatNumber(u.urjaPoints)}</div>
+                <div class="pedestal">${rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉"}</div>
+            </a>`;
+    }).join("");
 
-        let rankIndex = 1;
-        let showPodiumHeader = false;
+    const rest = top.slice(3);
+    list.innerHTML = rest.length ? rest.map((u, i) => {
+        const rank = i + 4;
+        const mine = u.uid === me.uid;
+        return `
+            <a class="rank-row ${mine ? "is-me" : ""}" href="${profileHref(u.uid)}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+                <span class="rank-pos">${rank}</span>
+                ${avatarImg(u.photoURL, displayName(u), "avatar", 42)}
+                <div class="row-main">
+                    <div class="row-title">${escapeHTML(displayName(u))}${mine ? `<span class="you-chip">YOU</span>` : ""}</div>
+                    <div class="row-sub">${escapeHTML(handle(u))} · 🔥 ${effectiveStreak(u)}</div>
+                </div>
+                <span class="rank-pts"><small>⚡</small> ${formatNumber(u.urjaPoints)}</span>
+            </a>`;
+    }).join("") : `<p class="muted" style="text-align:center;padding:20px;font-size:.85rem">Only ${top.length} member${top.length > 1 ? "s" : ""} so far — invite friends to compete!</p>`;
+}
 
-        snapshot.forEach((userDoc) => {
-            const userData = userDoc.data();
-            const fullName = userData.displayName || userData.username || "Urja Member";
-            const microHandle = userData.username ? `@${userData.username}` : "@username";
-            const profilePhoto = userData.photoURL || "https://via.placeholder.com/65";
-            const totalPoints = userData.urjaPoints || 0;
+let rankToken = 0;
+async function renderMyRank() {
+    const bar = $("myRank");
+    if (!myData || !top.length) return;
+    const inTop = top.some((u) => u.uid === me.uid);
+    if (inTop) { bar.hidden = true; document.body.classList.remove("has-my-rank"); return; }
 
-            if (rankIndex <= 3) {
-                // Populate structural elements for Podium UI Card Slots
-                showPodiumHeader = true;
-                const visualCrown = rankIndex === 1 ? `<div class="crown"><i class="fas fa-crown"></i></div>` : "";
-                
-                const podiumCard = document.createElement("div");
-                podiumCard.className = `podium-spot rank-${rankIndex}`;
-                podiumCard.innerHTML = `
-                    <div class="avatar-wrapper">
-                        ${visualCrown}
-                        <img src="${profilePhoto}" alt="${fullName}">
-                        <div class="badge">${rankIndex}</div>
-                    </div>
-                    <div class="podium-name">${fullName}</div>
-                    <div class="podium-points">⚡ ${totalPoints}</div>
-                `;
-                podiumContainer.appendChild(podiumCard);
-            } else {
-                // Append rows for index rankings 4 through 10
-                const rankRowElement = document.createElement("div");
-                rankRowElement.className = "ranking-row";
-                rankRowElement.innerHTML = `
-                    <div class="row-rank">${rankIndex}</div>
-                    <img src="${profilePhoto}" alt="${fullName}">
-                    <div class="row-details">
-                        <h4 class="row-name">${fullName}</h4>
-                        <p class="row-username">${microHandle}</p>
-                    </div>
-                    <div class="row-points">⚡ <span>${totalPoints}</span></div>
-                `;
-                rankingsList.appendChild(rankRowElement);
-            }
-            rankIndex++;
-        });
-
-        if (showPodiumHeader) {
-            podiumContainer.style.display = "grid";
-        }
-    }, (error) => {
-        console.error("Leaderboard Real-time Synchronization Failure:", error);
-        rankingsList.innerHTML = `<div style="text-align:center; padding:30px; color:red;">Failed to sync ranking dashboard data.</div>`;
-    });
+    const token = ++rankToken;
+    const pts = myData.urjaPoints || 0;
+    setAvatar($("myRankAvatar"), myData.photoURL, displayName(myData));
+    $("myRankPts").textContent = `⚡ ${formatNumber(pts)}`;
+    let rankText = "—";
+    try {
+        const c = await getCountFromServer(query(collection(db, "users"), where("urjaPoints", ">", pts)));
+        if (token !== rankToken) return;
+        rankText = `#${formatNumber(c.data().count + 1)}`;
+    } catch (err) { console.error(err); }
+    $("myRankPos").textContent = rankText;
+    const cutoff = top[top.length - 1]?.urjaPoints || 0;
+    const gap = Math.max(1, cutoff - pts + 1);
+    $("myRankGap").textContent = top.length < TOP_N ? "Log progress to climb!" : `${formatNumber(gap)} pts to reach the top ${TOP_N}`;
+    bar.hidden = false;
+    document.body.classList.add("has-my-rank");
 }
