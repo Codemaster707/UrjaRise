@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Personal Updates · UrjaRise</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400;1,9..144,600&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
+    <link rel="stylesheet" href="personal-updates.css">
+</head>
+<body>
+<div class="app pu-app">
+
+    <header class="topbar" id="topbar">
+        <button class="icon-btn" id="backBtn" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
+        <div class="topbar-title">
+            <h1>Personal Updates</h1>
+            <p><i class="fas fa-lock"></i> Private journal · only you can see this</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="newUpdateTopBtn"><i class="fas fa-pen-nib"></i> <span>New update</span></button>
+    </header>
+
+    <!-- Greeting + journey stats -->
+    <section class="pu-hero">
+        <div class="pu-hello">
+            <p class="pu-date" id="todayLabel">&nbsp;</p>
+            <h2 id="helloText">Your private space to grow.</h2>
+        </div>
+        <div class="pu-stats">
+            <div class="pu-stat"><span class="pu-stat-icon">📓</span><strong id="statEntries">0</strong><small>Updates</small></div>
+            <div class="pu-stat"><span class="pu-stat-icon">🔥</span><strong id="statStreak">0</strong><small>Day journal streak</small></div>
+            <div class="pu-stat"><span class="pu-stat-icon">⚡</span><strong id="statConsistency">—</strong><small>Avg consistency</small></div>
+            <div class="pu-stat"><span class="pu-stat-icon">⏱️</span><strong id="statHours">0</strong><small>Hours of effort</small></div>
+        </div>
+    </section>
+
+    <div class="pu-grid">
+        <!-- LEFT COLUMN -->
+        <div class="pu-col">
+
+            <!-- ============ DREAM & VISION ============ -->
+            <section class="vision-card" id="visionCard" aria-labelledby="visionTitle">
+                <div class="vision-sky" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="vision-head">
+                    <span class="vision-kicker"><i class="fas fa-star"></i> Dream &amp; Vision</span>
+                    <button class="vision-edit" id="editVisionBtn"><i class="fas fa-pen"></i> Edit</button>
+                </div>
+
+                <div class="vision-view" id="visionView">
+                    <h3 class="vision-dream" id="visionTitle">
+                        <span id="dreamText" class="placeholder">What is the dream you'd chase even if no one was watching?</span>
+                    </h3>
+                    <p class="vision-sub" id="visionText" hidden></p>
+
+                    <div class="vision-block" id="ambitionsBlock" hidden>
+                        <h4>Ambitions</h4>
+                        <div class="ambitions" id="ambitionsList"></div>
+                    </div>
+
+                    <div class="vision-block" id="goalsBlock">
+                        <div class="goals-head">
+                            <h4>Goals</h4>
+                            <div class="goal-ring" id="goalRing" aria-label="Goals progress">
+                                <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="gr-track"></circle><circle cx="20" cy="20" r="16" class="gr-fill" id="goalRingFill"></circle></svg>
+                                <span id="goalPct">0%</span>
+                            </div>
+                        </div>
+                        <ul class="goals" id="goalsList"></ul>
+                        <form class="goal-add" id="goalAddForm" autocomplete="off">
+                            <input type="text" id="goalInput" maxlength="120" placeholder="Add a goal and press Enter…" aria-label="New goal">
+                            <button type="submit" aria-label="Add goal"><i class="fas fa-plus"></i></button>
+                        </form>
+                    </div>
+                    <p class="vision-updated" id="visionUpdated"></p>
+                </div>
+
+                <!-- Edit form -->
+                <form class="vision-form" id="visionForm" hidden>
+                    <label class="v-field">
+                        <span>My dream</span>
+                        <textarea id="dreamInput" maxlength="300" rows="3" placeholder="e.g. Build a company that creates jobs in my hometown."></textarea>
+                    </label>
+                    <label class="v-field">
+                        <span>My long-term vision</span>
+                        <textarea id="visionInput" maxlength="1200" rows="5" placeholder="Who do you want to be in 5 years? Describe your life, work and character in detail."></textarea>
+                    </label>
+                    <label class="v-field">
+                        <span>Ambitions <small>(press Enter after each)</small></span>
+                        <div class="chip-input" id="ambitionChips">
+                            <input type="text" id="ambitionInput" maxlength="60" placeholder="e.g. Speak at a conference">
+                        </div>
+                    </label>
+                    <div class="v-actions">
+                        <button type="button" class="btn btn-soft" id="cancelVisionBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="saveVisionBtn"><i class="fas fa-check"></i> Save vision</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ============ DISCIPLINE MODE ============ -->
+            <section class="discipline-card" id="disciplineCard" data-status="off" aria-labelledby="dmTitle">
+                <div class="dm-head">
+                    <div class="dm-status-ring" aria-hidden="true">
+                        <span class="dm-ring"></span>
+                        <span class="dm-icon"><i class="fas fa-shield-halved"></i></span>
+                    </div>
+                    <div class="dm-head-text">
+                        <span class="dm-label">Discipline Mode</span>
+                        <h3 id="dmTitle">Not active</h3>
+                        <p id="dmSub">Decide when you'll go all-in.</p>
+                    </div>
+                </div>
+
+                <div class="dm-switch" role="radiogroup" aria-label="Discipline Mode status">
+                    <button role="radio" data-status="active" aria-checked="false"><i class="fas fa-bolt"></i> In it now</button>
+                    <button role="radio" data-status="planning" aria-checked="false"><i class="fas fa-calendar-day"></i> Planning</button>
+                    <button role="radio" data-status="off" aria-checked="true"><i class="fas fa-pause"></i> Off</button>
+                </div>
+
+                <div class="dm-progress" id="dmProgress" hidden>
+                    <div class="dm-progress-top"><span id="dmProgressLabel">Day 1</span><span id="dmProgressGoal">Target 30 days</span></div>
+                    <div class="dm-bar"><i id="dmBarFill"></i></div>
+                </div>
+
+                <div class="dm-details" id="dmDetails">
+                    <div class="dm-row">
+                        <label class="dm-field" id="dmStartField">
+                            <span id="dmDateLabel">Start date</span>
+                            <input type="date" id="dmDate">
+                        </label>
+                        <label class="dm-field">
+                            <span>Target (days)</span>
+                            <input type="number" id="dmTarget" min="1" max="365" value="30" inputmode="numeric">
+                        </label>
+                    </div>
+                    <label class="dm-field">
+                        <span>Why I'm doing this</span>
+                        <textarea id="dmWhy" maxlength="300" rows="2" placeholder="The reason that will pull you through the hard days."></textarea>
+                    </label>
+                    <div class="dm-field">
+                        <span>My non-negotiables</span>
+                        <ul class="dm-rules" id="dmRules"></ul>
+                        <form class="goal-add dm-rule-add" id="ruleAddForm" autocomplete="off">
+                            <input type="text" id="ruleInput" maxlength="80" placeholder="e.g. Wake up at 5:30 AM" aria-label="New rule">
+                            <button type="submit" aria-label="Add rule"><i class="fas fa-plus"></i></button>
+                        </form>
+                    </div>
+                    <button class="btn btn-dark btn-block" id="saveDisciplineBtn"><i class="fas fa-check"></i> Save Discipline Mode</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: TIMELINE -->
+        <div class="pu-col">
+            <section class="timeline-card" aria-labelledby="tlTitle">
+                <div class="tl-head">
+                    <div>
+                        <h3 id="tlTitle"><i class="fas fa-timeline"></i> My journey</h3>
+                        <p id="tlSub">Every update, day by day.</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="newUpdateBtn"><i class="fas fa-plus"></i> Today's update</button>
+                </div>
+
+                <!-- Quick check-in for today -->
+                <button class="today-prompt" id="todayPrompt">
+                    <span class="tp-icon">✍️</span>
+                    <span class="tp-text"><b id="tpTitle">How did today go?</b><small id="tpSub">Write today's update — it takes 2 minutes.</small></span>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+
+                <!-- 5-week consistency map -->
+                <div class="tl-heat">
+                    <div class="tl-heat-head"><span>Last 5 weeks</span><span class="tl-legend"><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> consistency</span></div>
+                    <div class="tl-heat-grid" id="heatGrid"></div>
+                </div>
+
+                <div class="tl-tools">
+                    <div class="input-icon tl-search">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <input type="search" class="input" id="searchInput" placeholder="Search your updates">
+                    </div>
+                    <select class="select" id="monthFilter" aria-label="Filter by month"><option value="all">All months</option></select>
+                </div>
+
+                <div class="timeline" id="timeline">
+                    <div class="skeleton tl-sk"></div>
+                    <div class="skeleton tl-sk"></div>
+                </div>
+                <div class="empty" id="timelineEmpty" hidden>
+                    <div class="empty-icon">🌱</div>
+                    <h4 id="emptyTitle">Your journey starts with one entry</h4>
+                    <p id="emptyText">Write your first update. Future you will love reading it.</p>
+                    <button class="btn btn-primary" data-new-update><i class="fas fa-pen-nib"></i> Write first update</button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <p class="pu-privacy"><i class="fas fa-lock"></i> Everything on this page is stored privately on your account. It never appears on your profile, the feed or the leaderboard.</p>
+</div>
+
+<a class="fab" href="#" data-new-update aria-label="Write today's update"><i class="fas fa-pen-nib"></i></a>
+
+<nav class="tabbar" aria-label="Main">
+    <a href="feed.html" class="tab"><i class="fas fa-compass"></i><span>Feed</span></a>
+    <a href="leaderboard.html" class="tab"><i class="fas fa-trophy"></i><span>Leaderboard</span></a>
+    <a href="streak.html" class="tab"><i class="fas fa-fire"></i><span>Streak</span></a>
+    <a href="inventory.html" class="tab"><i class="fas fa-layer-group"></i><span>Inventory</span></a>
+    <a href="profile.html" class="tab active"><i class="fas fa-user"></i><span>Profile</span></a>
+</nav>
+
+<!-- ============ UPDATE COMPOSER SHEET ============ -->
+<div class="sheet-backdrop" id="updateSheet" hidden>
+    <div class="sheet pu-sheet" role="dialog" aria-modal="true" aria-labelledby="updateSheetTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+            <div>
+                <h3 id="updateSheetTitle">Today's update</h3>
+                <p><i class="fas fa-lock"></i> Private — only you will see this</p>
+            </div>
+            <button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button>
+        </div>
+        <form class="sheet-body" id="updateForm" autocomplete="off">
+            <div class="u-row">
+                <label class="u-field u-date">
+                    <span>Date</span>
+                    <input type="date" id="uDate" required>
+                </label>
+                <div class="u-field">
+                    <span>Mood</span>
+                    <div class="mood-pick" id="moodPick" role="radiogroup" aria-label="Mood">
+                        <button type="button" data-mood="1" aria-label="Rough">😣</button>
+                        <button type="button" data-mood="2" aria-label="Low">😕</button>
+                        <button type="button" data-mood="3" aria-label="Okay">😐</button>
+                        <button type="button" data-mood="4" aria-label="Good">🙂</button>
+                        <button type="button" data-mood="5" aria-label="Great">🤩</button>
+                    </div>
+                </div>
+            </div>
+
+            <label class="u-field">
+                <span>📈 Progress &amp; effort — what did you do today?</span>
+                <textarea id="uProgress" class="textarea" maxlength="2000" rows="4" required placeholder="Studied 2 chapters, went for a 5 km run, finished the landing page…"></textarea>
+            </label>
+
+            <div class="u-row u-two">
+                <label class="u-field">
+                    <span>🏆 Wins &amp; achievements</span>
+                    <textarea id="uWins" class="textarea textarea-xs" maxlength="600" rows="2" placeholder="What went well?"></textarea>
+                </label>
+                <label class="u-field">
+                    <span>🧗 Challenges</span>
+                    <textarea id="uChallenges" class="textarea textarea-xs" maxlength="600" rows="2" placeholder="What was hard? What will you change?"></textarea>
+                </label>
+            </div>
+
+            <div class="u-row">
+                <div class="u-field u-grow">
+                    <span>⚡ Consistency today</span>
+                    <div class="consistency-pick" id="consistencyPick" role="radiogroup" aria-label="Consistency rating">
+                        <button type="button" data-val="1"><i class="fas fa-fire"></i></button>
+                        <button type="button" data-val="2"><i class="fas fa-fire"></i></button>
+                        <button type="button" data-val="3"><i class="fas fa-fire"></i></button>
+                        <button type="button" data-val="4"><i class="fas fa-fire"></i></button>
+                        <button type="button" data-val="5"><i class="fas fa-fire"></i></button>
+                        <em id="consistencyLabel">Tap to rate</em>
+                    </div>
+                </div>
+                <label class="u-field u-hours">
+                    <span>⏱️ Focused hours</span>
+                    <input type="number" id="uHours" min="0" max="24" step="0.5" inputmode="decimal" placeholder="0">
+                </label>
+            </div>
+
+            <label class="u-check" id="uDisciplineRow" hidden>
+                <input type="checkbox" id="uKeptRules">
+                <span><i class="fas fa-shield-halved"></i> I kept all my Discipline Mode non-negotiables today</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="saveUpdateBtn"><i class="fas fa-check"></i> Save update</button>
+        </form>
+    </div>
+</div>
+
+<script type="module" src="personal-updates.js"></script>
+</body>
+</html>

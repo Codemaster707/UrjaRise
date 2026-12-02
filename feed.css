@@ -201,3 +201,25 @@
     .stat-brand { grid-column: span 2; }
     .topbar-actions { gap: 6px; }
 }
+
+/* ---------- Private journal (Personal Updates) button ---------- */
+.journal-btn {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(150deg, #2a1650, #5c2440);
+    box-shadow: 0 8px 18px -10px rgba(60, 20, 90, .9);
+}
+.journal-btn:hover { background: linear-gradient(150deg, #34205f, #6b2a4a); }
+.journal-lock {
+    position: absolute; right: -4px; bottom: -4px;
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 0.5rem;
+    background: var(--brand-grad); color: #fff;
+    border: 2px solid var(--bg);
+}
+@media (max-width: 400px) {
+    .topbar-actions .icon-btn { width: 36px; height: 36px; border-radius: 12px; font-size: 0.88rem; }
+    .topbar-actions { gap: 5px; }
+}
