@@ -1,0 +1,125 @@
+/* =====================================================================
+   UrjaRise Institution — shared styles (hub + workspace)
+   Builds on urja.css. Institution accent: indigo next to UrjaRise orange.
+   ===================================================================== */
+:root {
+    --inst: #4a63f0;
+    --inst-2: #6b8cff;
+    --inst-grad: linear-gradient(135deg, #6b8cff 0%, #4a63f0 55%, #3046d6 100%);
+    --inst-soft: rgba(74, 99, 240, 0.10);
+    --warn: #c27c00;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+    :root { --inst-soft: rgba(107, 140, 255, 0.16); --warn: #f5b301; }
+}
+
+.inst-body::before { background: radial-gradient(60% 40% at 80% 0%, rgba(74, 99, 240, .12), transparent 70%), radial-gradient(50% 35% at 0% 0%, var(--bg-glow), transparent 70%); }
+
+/* Chips */
+.chip-info { background: var(--inst-soft); color: var(--inst); }
+.chip-warn { background: var(--warn-soft); color: var(--warn); }
+.chip-danger { background: var(--danger-soft); color: var(--danger); }
+
+/* Boot spinner */
+.boot { display: grid; place-items: center; min-height: 50vh; }
+.spinner-lg { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--brand-soft-2); border-top-color: var(--brand); animation: spin .8s linear infinite; }
+
+/* Hero */
+.inst-hero { text-align: center; padding: 22px 24px 4px; }
+.inst-hero-icon {
+    width: 68px; height: 68px; margin: 6px auto 16px;
+    border-radius: 22px; display: grid; place-items: center;
+    font-size: 1.7rem; color: #fff; background: var(--inst-grad);
+    box-shadow: 0 18px 34px -14px rgba(60, 80, 230, .7);
+    transform: perspective(500px) rotateX(12deg);
+}
+.inst-hero h2 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.inst-hero p { color: var(--text-2); font-size: 0.92rem; margin-top: 6px; }
+.inst-hero.compact { text-align: left; padding: 12px 18px 0; }
+.inst-hero .hello { color: var(--text-3); font-weight: 700; font-size: 0.86rem; margin: 0; }
+
+/* Auth card */
+.auth-card { padding: 20px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); margin-bottom: 18px; }
+.seg-btn { height: 40px; border-radius: 11px; font-weight: 700; font-size: 0.88rem; color: var(--text-2); }
+.seg-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.google-btn { gap: 10px; }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--text-3); font-size: 0.78rem; font-weight: 700; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
+.form-msg { font-size: 0.84rem; font-weight: 600; line-height: 1.45; margin: -4px 0 14px; display: none; padding: 10px 12px; border-radius: 12px; }
+.form-msg.error { display: block; color: var(--danger); background: var(--danger-soft); }
+.form-msg.success { display: block; color: var(--success); background: var(--success-soft); }
+.form-msg.info { display: block; color: var(--inst); background: var(--inst-soft); }
+
+/* Verify card */
+.verify-card { display: flex; gap: 14px; padding: 16px; border: 1px solid rgba(245, 158, 11, .35); background: linear-gradient(160deg, var(--warn-soft), transparent); }
+.verify-card > i { font-size: 1.5rem; color: var(--warn); margin-top: 2px; }
+.verify-card b { font-size: 0.95rem; }
+.verify-card p { font-size: 0.84rem; color: var(--text-2); margin: 3px 0 10px; }
+.verify-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.shake { animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* My institutions */
+.list-card { padding: 6px; }
+.inst-row { border-radius: 14px; padding: 12px; color: inherit; text-decoration: none; }
+.inst-avatar { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; flex-shrink: 0; font-size: 1rem; }
+.role-owner { background: linear-gradient(135deg, #ffcf4a, #e08a00); }
+.role-teacher { background: var(--inst-grad); }
+.role-student { background: var(--brand-grad); }
+
+/* Role cards */
+.role-grid { display: grid; gap: 12px; }
+.role-card {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    width: 100%; padding: 16px; text-align: left;
+    border-radius: var(--radius-lg); background: var(--surface);
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    transition: transform .25s var(--ease), box-shadow .25s, border-color .25s;
+    overflow: hidden;
+}
+.role-card::after { content: ""; position: absolute; inset: 0; background: radial-gradient(300px 120px at 100% 0%, var(--rc-glow), transparent 70%); pointer-events: none; }
+.role-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--rc-line); }
+.role-card:active { transform: scale(.98); }
+.rc-icon { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: #fff; font-size: 1.25rem; flex-shrink: 0; background: var(--rc-grad); box-shadow: 0 12px 22px -12px var(--rc-line); transform: perspective(400px) rotateY(-12deg); }
+.rc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-text b { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; }
+.rc-text small { color: var(--text-2); font-size: 0.82rem; line-height: 1.4; }
+.rc-text strong { color: var(--text); }
+.rc-go { color: var(--text-3); }
+.rc-student { --rc-grad: var(--brand-grad); --rc-line: rgba(255, 90, 31, .45); --rc-glow: rgba(255, 90, 31, .10); }
+.rc-teacher { --rc-grad: var(--inst-grad); --rc-line: rgba(74, 99, 240, .45); --rc-glow: rgba(74, 99, 240, .10); }
+.rc-owner { --rc-grad: linear-gradient(135deg, #ffcf4a, #e08a00); --rc-line: rgba(224, 138, 0, .5); --rc-glow: rgba(245, 179, 1, .12); }
+.security-note { margin-top: 14px; font-size: 0.8rem; color: var(--text-3); font-weight: 600; line-height: 1.5; }
+.security-note i { color: var(--success); margin-right: 5px; }
+
+/* Join sheet */
+.code-input { text-align: center; font-size: 1.35rem !important; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; height: 60px; font-variant-numeric: tabular-nums; }
+.found-inst { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radius); background: var(--surface-2); margin-bottom: 18px; }
+.found-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--inst-grad); color: #fff; }
+.found-inst div { flex: 1; min-width: 0; }
+.found-inst small { display: block; color: var(--text-3); font-size: 0.74rem; font-weight: 700; }
+.found-inst b { font-size: 1rem; }
+.two-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.85rem; color: var(--text-2); margin-bottom: 16px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--brand); flex-shrink: 0; }
+
+/* Done sheet */
+.done-body { text-align: center; padding-bottom: 8px !important; }
+.done-body h3 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 6px; }
+.done-body > p { color: var(--text-2); font-size: 0.9rem; margin-bottom: 18px; }
+.done-icon { width: 64px; height: 64px; margin: 6px auto 10px; border-radius: 20px; display: grid; place-items: center; font-size: 1.6rem; color: #fff; background: linear-gradient(135deg, #ffcf4a, #e08a00); box-shadow: 0 16px 30px -12px rgba(224, 138, 0, .7); animation: popIn .5s var(--spring); }
+.done-icon.pending { background: var(--inst-grad); box-shadow: 0 16px 30px -12px rgba(60, 80, 230, .7); }
+@keyframes popIn { from { transform: scale(.4); opacity: 0; } }
+
+/* Code boxes (also used in the workspace) */
+.code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.code-box { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border-radius: var(--radius); border: 1.5px dashed var(--cb-line); background: var(--cb-soft); }
+.code-box small { font-size: 0.72rem; font-weight: 800; color: var(--cb-ink); text-transform: uppercase; letter-spacing: .06em; }
+.code-box b { font-size: 1.15rem; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; word-break: break-all; }
+.code-box.student { --cb-line: rgba(255, 90, 31, .45); --cb-soft: var(--brand-soft); --cb-ink: var(--brand-ink); }
+.code-box.teacher { --cb-line: rgba(74, 99, 240, .45); --cb-soft: var(--inst-soft); --cb-ink: var(--inst); }
+.code-box.off { opacity: .55; }
+.code-box.off b { text-decoration: line-through; }
+@media (max-width: 380px) { .code-pair { grid-template-columns: 1fr; } }

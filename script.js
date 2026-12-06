@@ -1,9 +1,24 @@
 // UrjaRise — Landing page interactions
 import { auth } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { createMascot } from "./institution-mascot.js";
 
-// Already signed in? Go straight to the app.
-onAuthStateChanged(auth, (user) => { if (user) location.replace("feed.html"); });
+// Signed in? Keep the landing page, but make every entry point one tap away.
+// (Before, signed-in users were sent straight to feed.html, so they could never
+// reach the Institution side from here.)
+let signedIn = false;
+onAuthStateChanged(auth, (user) => {
+    signedIn = !!user;
+    const login = document.getElementById("navLogin");
+    if (user && login) { login.textContent = "Open app"; login.href = "feed.html"; }
+    const ind = document.getElementById("joinIndividual");
+    if (ind) {
+        ind.href = user ? "feed.html" : "auth.html";
+        document.getElementById("joinIndividualLabel").innerHTML = user
+            ? `Open my UrjaRise <i class="fas fa-arrow-right"></i>`
+            : `Continue as Individual <i class="fas fa-arrow-right"></i>`;
+    }
+});
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -515,4 +530,187 @@ function whileVisible(el, fn) {
     };
     render();
     whileVisible(carousel, render);
+})();
+
+
+/* =====================================================================
+   JOIN CHOOSER: Individual or Institution
+   Every "Start Rising" / "Get started" button opens it.
+   ===================================================================== */
+(() => {
+    const overlay = $("#joinOverlay");
+    if (!overlay) return;
+    const open = () => {
+        overlay.hidden = false;
+        document.body.style.overflow = "hidden";
+        requestAnimationFrame(() => overlay.classList.add("is-open"));
+        setTimeout(() => $(".join-card", overlay)?.focus(), 50);
+    };
+    const close = () => {
+        overlay.classList.remove("is-open");
+        document.body.style.overflow = "";
+        setTimeout(() => { overlay.hidden = true; }, 280);
+    };
+    document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href="auth.html"]');
+        if (!a || a.id === "navLogin" || overlay.contains(a)) return;
+        e.preventDefault();
+        if (!packOverlay.hidden) closePack();
+        open();
+    });
+    $("#joinClose").addEventListener("click", close);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !overlay.hidden) close(); });
+    if (location.hash === "#join") open();
+
+    // 3D tilt on the two choices
+    if (finePointer && !reduceMotion) {
+        $$(".join-card", overlay).forEach((c) => {
+            c.addEventListener("pointermove", (e) => {
+                const r = c.getBoundingClientRect();
+                const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+                c.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-6px)`;
+            });
+            c.addEventListener("pointerleave", () => { c.style.transform = ""; });
+        });
+    }
+})();
+
+
+/* =====================================================================
+   INSTITUTIONAL MODEL: 3D campus tower, role explorer, Urja the guide
+   ===================================================================== */
+(() => {
+    const section = $("#institutions");
+    if (!section) return;
+
+    const ROLES = {
+        owner: {
+            icon: "fa-crown", grad: "var(--gold)", title: "Owner", tag: "Creates & controls the institution",
+            join: "<b>Creates the institution</b> (verified email) and gets both join codes.",
+            can: [
+                "Sees the full live dashboard: every student, streak and log",
+                "Approves or declines teacher requests",
+                "Changes or switches off the student and teacher codes",
+                "Suspends or removes any member",
+                "Posts announcements, nudges and praise",
+                "Downloads CSV reports"
+            ],
+            cant: ["Can't be removed by anyone", "Can't see members' private individual UrjaRise"],
+            say: "Owners build the campus! You create it, get two secret codes, and decide who's in. 👑"
+        },
+        teacher: {
+            icon: "fa-chalkboard-user", grad: "var(--indigo)", title: "Teacher", tag: "Guides & motivates students",
+            join: "Enters the <b>10-character teacher code</b>, then waits for the <b>owner's approval</b>.",
+            can: [
+                "Sees every student's streak, logs and last activity",
+                "Gets a “needs a nudge” list of inactive students",
+                "Sends nudges and praise in one tap",
+                "Posts announcements to everyone or one class",
+                "Shares the student code with their classes"
+            ],
+            cant: ["Can't see the teacher code", "Can't approve, suspend or remove people"],
+            say: "Teachers are the coaches. They spot who's slipping and cheer who's rising. 🎓"
+        },
+        student: {
+            icon: "fa-user-graduate", grad: "var(--grad)", title: "Student", tag: "Logs daily & rises",
+            join: "Enters the <b>8-character student code</b> and gets in <b>instantly</b>.",
+            can: [
+                "Logs daily progress and builds a streak",
+                "Unlocks streak badges: Spark, On Fire, Rocket…",
+                "Climbs the institution and class leaderboard",
+                "Cheers classmates' progress",
+                "Gets announcements, nudges and shout-outs from teachers"
+            ],
+            cant: ["Can't change their own role or anyone's stats", "Can't see classmates' emails"],
+            say: "Students like you log one small win a day, and watch the streak grow! 🔥"
+        }
+    };
+
+    // Little "people" on the students floor
+    const dots = section.querySelector(".im-dots");
+    if (dots) dots.innerHTML = Array.from({ length: 24 }, (_, i) => `<em style="--d:${(i * 0.37) % 3}"></em>`).join("");
+
+    const scene = $("#imScene");
+    const roleBox = $("#imRole");
+    let current = null, auto = true, timer = 0;
+
+    // Urja explains the model
+    let guide = null;
+    try {
+        guide = createMascot($("#imGuide"), { gear: "crown", onTap: () => { auto = false; select(next(current)); } });
+        guide.setMood("happy");
+    } catch (e) { console.warn("Mascot unavailable", e); }
+
+    const order = ["owner", "teacher", "student"];
+    const next = (r) => order[(order.indexOf(r) + 1) % order.length];
+
+    function select(role, { speak = true } = {}) {
+        current = role;
+        const r = ROLES[role];
+        scene.classList.add("has-active");
+        $$(".im-floor", section).forEach((f) => f.classList.toggle("on", f.dataset.role === role));
+        $$(".im-tag, .im-tab", section).forEach((t) => {
+            t.classList.toggle("on", t.dataset.role === role);
+            if (t.classList.contains("im-tab")) t.setAttribute("aria-selected", String(t.dataset.role === role));
+        });
+        roleBox.innerHTML = `
+            <div class="im-role">
+                <div class="im-role-head">
+                    <span class="im-role-ico" style="background:${r.grad}"><i class="fas ${r.icon}"></i></span>
+                    <div><h4>${r.title}</h4><small>${r.tag}</small></div>
+                </div>
+                <div class="im-join"><i class="fas fa-door-open"></i><span>${r.join}</span></div>
+                <div class="im-lists">
+                    <div class="im-can"><h5>Can do</h5><ul>${r.can.map((c) => `<li><i class="fas fa-check"></i>${esc(c)}</li>`).join("")}</ul></div>
+                    <div class="im-cant"><h5>Protected</h5><ul>${r.cant.map((c) => `<li><i class="fas fa-lock"></i>${esc(c)}</li>`).join("")}</ul></div>
+                </div>
+            </div>`;
+        if (guide) {
+            guide.setMood(role === "student" ? "excited" : role === "owner" ? "proud" : "happy");
+            if (speak) guide.say(r.say, { hold: 0 });
+            guide.bounce?.("jump");
+        }
+    }
+
+    const pick = (e) => {
+        const b = e.target.closest("[data-role]");
+        if (!b || !section.contains(b)) return;
+        auto = false;
+        clearInterval(timer);
+        select(b.dataset.role);
+    };
+    section.addEventListener("click", pick);
+
+    // Gentle sway of the tower with the pointer
+    if (finePointer && !reduceMotion) {
+        const stage = section.querySelector(".im-stage");
+        stage.addEventListener("pointermove", (e) => {
+            const r = stage.getBoundingClientRect();
+            scene.style.setProperty("--tilt", `${((e.clientX - r.left) / r.width - 0.5) * 18}deg`);
+        });
+        stage.addEventListener("pointerleave", () => scene.style.setProperty("--tilt", "0deg"));
+    }
+
+    // Start when the section comes into view; auto-tour until the user taps
+    let started = false;
+    new IntersectionObserver(([en]) => {
+        if (!en.isIntersecting || started) return;
+        started = true;
+        guide?.say("Hi! I'm Urja. Let me show you how an institution works on UrjaRise. 🏫", { hold: 0 });
+        setTimeout(() => {
+            if (!current) select("owner");
+            if (!reduceMotion) timer = setInterval(() => { if (auto) select(next(current)); else clearInterval(timer); }, 6000);
+        }, 2600);
+    }, { threshold: 0.35 }).observe(section.querySelector(".im-explorer"));
+    select("owner", { speak: false });
+
+    // Journey line fills as it scrolls in
+    const journey = $("#imJourney");
+    new IntersectionObserver(([en]) => { if (en.isIntersecting) journey.classList.add("go"); }, { threshold: 0.4 }).observe(journey);
+
+    // Only one FAQ open at a time
+    $$(".im-faq details", section).forEach((d) => d.addEventListener("toggle", () => {
+        if (d.open) $$(".im-faq details", section).forEach((o) => { if (o !== d) o.open = false; });
+    }));
 })();

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>UrjaRise Institution</title>
+    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="urja.css">
+    <link rel="stylesheet" href="institution.css">
+    <link rel="stylesheet" href="institution-app.css">
+</head>
+<body class="inst-body ix">
+
+<!-- Living background: glowing orbs, perspective grid, rising embers -->
+<div class="ix-bg" aria-hidden="true">
+    <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+    <div class="ix-grid"></div>
+    <div class="ix-embers" id="embers"></div>
+</div>
+
+<!-- ============ SIDEBAR (owner & teacher on wide screens) ============ -->
+<aside class="ix-side" id="side" hidden>
+    <div class="side-brand" data-tilt>
+        <div class="side-logo"><i class="fas fa-fire-flame-curved"></i></div>
+        <div class="side-brand-text"><b id="sideInst">UrjaRise</b><small>Institution Portal</small></div>
+    </div>
+    <nav class="side-nav" id="sideNav" aria-label="Portal"></nav>
+    <div class="side-widget" data-tilt>
+        <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" class="ring-svg"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-fg" id="sideRing"/></svg>
+            <div class="ring-mid"><b id="sideActivePct">0%</b><small>active today</small></div>
+        </div>
+        <p id="sideActiveText">Campus momentum</p>
+    </div>
+    <div class="side-me">
+        <span id="sideAvatar"></span>
+        <div class="side-me-text"><b id="sideName">—</b><small id="sideRole">—</small></div>
+        <a href="institution.html" class="icon-btn icon-btn-ghost" title="Switch institution" aria-label="Switch institution"><i class="fas fa-right-left"></i></a>
+    </div>
+</aside>
+
+<div class="ix-shell">
+    <header class="ix-top">
+        <a href="institution.html" class="icon-btn ix-back" aria-label="All my institutions"><i class="fas fa-arrow-left"></i></a>
+        <div class="ix-title">
+            <p id="roleLine">&nbsp;</p>
+            <h1 id="instTitle">Loading…</h1>
+        </div>
+        <span class="chip ix-place" id="instPlace" hidden><i class="fas fa-location-dot"></i> <span></span></span>
+        <div class="ix-top-actions">
+            <div class="ix-search staff-only" hidden>
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="search" id="topSearch" placeholder="Search students…" aria-label="Search students">
+            </div>
+            <button class="btn btn-primary btn-sm staff-only ix-announce" data-action="announce" hidden><i class="fas fa-bullhorn"></i> <span>Announce</span></button>
+            <div class="menu-wrap">
+                <button class="icon-btn" id="menuBtn" aria-label="More options" aria-haspopup="true"><i class="fas fa-ellipsis"></i></button>
+                <div class="popover menu-pop hidden" id="menuPop" role="menu">
+                    <a href="feed.html" class="menu-item" role="menuitem"><i class="fas fa-user-astronaut"></i> My individual UrjaRise</a>
+                    <a href="institution.html" class="menu-item" role="menuitem"><i class="fas fa-building"></i> Switch institution</a>
+                    <button class="menu-item" id="editMeBtn" role="menuitem"><i class="fas fa-id-badge"></i> Edit my details</button>
+                    <button class="menu-item danger" id="leaveBtn" role="menuitem" hidden><i class="fas fa-door-open"></i> Leave institution</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="ix-main">
+        <div id="bootView" class="boot"><div class="boot-flame"><i class="fas fa-fire"></i></div></div>
+
+        <!-- =================== STUDENT: HOME =================== -->
+        <section class="view" data-view="s-home" hidden>
+            <div class="hero-card student-hero reveal" data-tilt="soft">
+                <div class="hero-shine"></div>
+                <div class="hero-left">
+                    <p class="hero-kicker" id="sGreeting">Good morning</p>
+                    <h2 id="sName">—</h2>
+                    <p class="hero-sub" id="sClass">—</p>
+                    <div class="hero-chips">
+                        <span class="hchip"><i class="fas fa-ranking-star"></i> <b id="sRank">#—</b></span>
+                        <span class="hchip"><i class="fas fa-trophy"></i> Best <b id="sBest">0</b></span>
+                    </div>
+                </div>
+                <div class="mascot-slot" id="studentMascot"></div>
+            </div>
+
+            <div class="orb-row reveal">
+                <!-- 3D streak orb -->
+                <div class="streak-orb-card card" data-tilt>
+                    <div class="streak-orb" id="streakOrb">
+                        <div class="orb-ring r1"></div><div class="orb-ring r2"></div><div class="orb-ring r3"></div>
+                        <div class="orb-core"><i class="fas fa-fire"></i><b id="sStreak">0</b><small>day streak</small></div>
+                    </div>
+                    <div class="next-milestone">
+                        <div class="nm-top"><span id="nmText">Next badge: 3 days</span><b id="nmPct">0%</b></div>
+                        <div class="nm-bar"><i id="nmFill"></i></div>
+                    </div>
+                </div>
+                <div class="side-stats">
+                    <div class="tile3d" data-tilt><span class="t-ico i-logs"><i class="fas fa-pen-nib"></i></span><div><b id="sLogs">0</b><small>Total logs</small></div></div>
+                    <div class="tile3d" data-tilt><span class="t-ico i-week"><i class="fas fa-calendar-check"></i></span><div><b id="sWeek">0/7</b><small>Days this week</small></div></div>
+                    <button class="log-cta" id="logTodayBtn">
+                        <span class="log-cta-face"><i class="fas fa-plus"></i> <span id="logTodayText">Log today's progress</span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card week-dots reveal" id="weekDots"></div>
+
+            <div class="section reveal">
+                <div class="section-head"><h3><i class="fas fa-medal"></i> Streak badges</h3><p>Tap a badge</p></div>
+                <div class="badge-row" id="badgeRow"></div>
+            </div>
+
+            <div class="section reveal" id="notesSection" hidden>
+                <div class="section-head"><h3><i class="fas fa-bell"></i> For you</h3></div>
+                <div class="stack" id="notesList"></div>
+            </div>
+
+            <div class="section reveal">
+                <div class="section-head"><h3><i class="fas fa-bullhorn"></i> Announcements</h3></div>
+                <div class="stack" id="annListStudent"></div>
+            </div>
+        </section>
+
+        <!-- =================== STAFF: OVERVIEW =================== -->
+        <section class="view" data-view="t-overview" hidden>
+            <div class="hero-card staff-hero reveal">
+                <div class="hero-shine"></div>
+                <div class="hero-left">
+                    <span class="momentum-pill" id="momentumPill"><i class="fas fa-bolt"></i> <span>Live from UrjaRise</span></span>
+                    <h2 id="tGreeting">Welcome 👋</h2>
+                    <p class="hero-sub">Here's how your students are rising today.</p>
+                    <div class="hero-actions">
+                        <button class="hbtn hbtn-light" data-action="nudge-idle"><i class="fas fa-paper-plane"></i> Nudge inactive</button>
+                        <button class="hbtn" data-action="export"><i class="fas fa-download"></i> Export CSV</button>
+                        <button class="hbtn" data-action="announce"><i class="fas fa-bullhorn"></i> Announce</button>
+                    </div>
+                </div>
+                <div class="mascot-slot" id="staffMascot"></div>
+            </div>
+
+            <div class="kpi-grid reveal">
+                <div class="kpi3d k-orange" data-tilt>
+                    <div class="kpi-top"><small>Students</small><span class="cube"><i class="fas fa-users"></i></span></div>
+                    <b data-count id="kStudents">0</b><span class="kpi-sub" id="kStudentsSub">&nbsp;</span>
+                </div>
+                <div class="kpi3d k-amber" data-tilt>
+                    <div class="kpi-top"><small>Active today</small><span class="cube"><i class="fas fa-user-check"></i></span></div>
+                    <b data-count id="kActive">0</b><span class="kpi-sub" id="kActiveSub">&nbsp;</span>
+                </div>
+                <div class="kpi3d k-rose" data-tilt>
+                    <div class="kpi-top"><small>Avg. streak</small><span class="cube"><i class="fas fa-fire"></i></span></div>
+                    <b id="kStreak">0</b><span class="kpi-sub" id="kStreakSub">days</span>
+                </div>
+                <div class="kpi3d k-violet" data-tilt>
+                    <div class="kpi-top"><small>Logs this week</small><span class="cube"><i class="fas fa-pen-nib"></i></span></div>
+                    <b data-count id="kWeek">0</b><span class="kpi-sub" id="kWeekSub">&nbsp;</span>
+                </div>
+            </div>
+
+            <div class="section reveal" id="pendingAlert" hidden>
+                <button class="card alert-card" data-goto="o-manage">
+                    <i class="fas fa-user-clock"></i>
+                    <div><b id="pendingText">Teachers waiting</b><small>Review requests in Manage</small></div>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <div class="dash-grid g-2-1 reveal">
+                <div class="card panel">
+                    <div class="panel-head">
+                        <div><h3><i class="fas fa-chart-column"></i> Student activity</h3><p>Progress logs per day</p></div>
+                        <div class="seg seg-sm" id="rangeSeg"><button class="seg-btn active" data-range="7">7 days</button><button class="seg-btn" data-range="30">30 days</button></div>
+                    </div>
+                    <div class="chart3d" id="chart3d"></div>
+                    <div class="panel-foot">
+                        <div><small>Avg active / day</small><b id="sumAvg">0</b></div>
+                        <div><small>Logs in period</small><b class="t-brand" id="sumLogs">0</b></div>
+                        <div><small>Consistency</small><b class="t-good" id="sumCons">0%</b></div>
+                    </div>
+                </div>
+
+                <div class="invite-card" data-tilt>
+                    <div class="invite-watermark"><i class="fas fa-key"></i></div>
+                    <span class="live-pill"><i class="fas fa-circle"></i> Invite students</span>
+                    <h3>Grow your class on UrjaRise</h3>
+                    <p>Students choose <b>“I'm a Student”</b> and enter this code.</p>
+                    <div class="holo-ticket" id="shareCodeBox">
+                        <small>Student join code</small>
+                        <b id="shareCode">—</b>
+                        <span class="holo-shine"></span>
+                    </div>
+                    <div class="invite-actions">
+                        <button class="ibtn" data-copy-student><i class="far fa-copy"></i> Copy code</button>
+                        <a class="ibtn ibtn-wa" id="waShare" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-grid g-2-1 reveal">
+                <div class="card panel">
+                    <div class="panel-head">
+                        <div><h3><i class="fas fa-trophy"></i> Top students</h3><p>Ranked by streak, then logs</p></div>
+                        <button class="btn btn-sm btn-soft" data-goto="t-students">View all <i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="table-wrap"><table class="ix-table"><thead><tr><th>Student</th><th>Class</th><th>Streak</th><th>Logs</th><th>Consistency</th></tr></thead><tbody id="topTable"></tbody></table></div>
+                </div>
+                <div class="card panel">
+                    <div class="panel-head"><div><h3><i class="fas fa-bolt"></i> Live activity</h3><p>Latest progress</p></div><span class="live-dot">Live</span></div>
+                    <div class="timeline" id="timeline"></div>
+                </div>
+            </div>
+
+            <div class="dash-grid g-3 reveal">
+                <div class="card panel accent-amber">
+                    <div class="panel-head"><div><h3><i class="fas fa-hand-holding-heart"></i> Needs a nudge</h3><p>No activity for 2+ days</p></div><span class="chip chip-warn" id="nudgeCount">0</span></div>
+                    <div class="mini-list" id="nudgeList"></div>
+                </div>
+                <div class="card panel accent-green">
+                    <div class="panel-head"><div><h3><i class="fas fa-fire"></i> Streak champions</h3><p>Longest live streaks</p></div></div>
+                    <div class="mini-list" id="champList"></div>
+                </div>
+                <div class="card panel accent-orange">
+                    <div class="panel-head"><div><h3><i class="fas fa-chalkboard-user"></i> Class momentum</h3><p>Active today by class</p></div><span class="chip chip-brand" id="classCount">0</span></div>
+                    <div class="mini-list" id="classList"></div>
+                </div>
+            </div>
+
+            <div class="section reveal">
+                <div class="section-head"><h3><i class="fas fa-bullhorn"></i> Announcements</h3><button class="btn btn-sm btn-soft" data-action="announce"><i class="fas fa-plus"></i> New</button></div>
+                <div class="ann-grid" id="annListStaff"></div>
+            </div>
+        </section>
+
+        <!-- =================== STAFF: STUDENTS =================== -->
+        <section class="view" data-view="t-students" hidden>
+            <div class="card panel reveal">
+                <div class="panel-head">
+                    <div><h3><i class="fas fa-user-graduate"></i> All students</h3><p id="studentFoot">&nbsp;</p></div>
+                    <button class="btn btn-sm btn-soft" data-action="export"><i class="fas fa-download"></i> CSV</button>
+                </div>
+                <div class="filter-row">
+                    <div class="input-icon grow"><i class="fas fa-magnifying-glass"></i><input class="input" id="stuSearch" type="search" placeholder="Search by name, roll no. or email"></div>
+                    <select class="select" id="stuClass"><option value="">All classes</option></select>
+                    <select class="select" id="stuSort">
+                        <option value="streak">Sort: Streak</option>
+                        <option value="logs">Sort: Logs</option>
+                        <option value="recent">Sort: Last active</option>
+                        <option value="name">Sort: Name</option>
+                    </select>
+                </div>
+                <div class="student-grid" id="studentList"></div>
+            </div>
+        </section>
+
+        <!-- =================== FEED (everyone) =================== -->
+        <section class="view" data-view="feed" hidden>
+            <div class="feed-head reveal">
+                <div><h2><i class="fas fa-fire-flame-curved"></i> Class feed</h2><p>Small wins from your institution, live.</p></div>
+                <button class="btn btn-primary student-only" id="feedLogBtn" hidden><i class="fas fa-plus"></i> Log progress</button>
+            </div>
+            <div class="feed-list" id="feedList"></div>
+        </section>
+
+        <!-- =================== LEADERBOARD (students) =================== -->
+        <section class="view" data-view="s-board" hidden>
+            <div class="feed-head reveal">
+                <div><h2><i class="fas fa-trophy"></i> Leaderboard</h2><p>Ranked by live streak, then total logs.</p></div>
+                <div class="seg seg-sm" id="boardSeg"><button class="seg-btn active" data-scope="all">Everyone</button><button class="seg-btn" data-scope="class">My class</button></div>
+            </div>
+            <div class="podium3d reveal" id="podium"></div>
+            <div class="card list-card reveal" id="boardList"></div>
+        </section>
+
+        <!-- =================== OWNER: MANAGE =================== -->
+        <section class="view" data-view="o-manage" hidden>
+            <div class="feed-head reveal">
+                <div><h2><i class="fas fa-shield-halved"></i> Manage</h2><p>Codes, teachers and institution details. Only you can see this.</p></div>
+            </div>
+            <div class="codes-grid reveal">
+                <div class="code-panel cp-student" id="codeStudent"></div>
+                <div class="code-panel cp-teacher" id="codeTeacher"></div>
+            </div>
+            <p class="security-note reveal"><i class="fas fa-shield-halved"></i> Changing a code stops the old one immediately. People who already joined keep their access. Share the teacher code privately.</p>
+
+            <div class="dash-grid g-2 reveal">
+                <div class="card panel accent-amber" id="pendingSection">
+                    <div class="panel-head"><div><h3><i class="fas fa-user-clock"></i> Teacher requests</h3><p>Approve only people you know</p></div><span class="chip chip-warn" id="pendingCount">0</span></div>
+                    <div class="mini-list" id="pendingList"></div>
+                </div>
+                <div class="card panel accent-violet">
+                    <div class="panel-head"><div><h3><i class="fas fa-chalkboard-user"></i> Teachers</h3><p>Active and suspended</p></div><span class="chip chip-info" id="teacherCount">0</span></div>
+                    <div class="mini-list" id="teacherList"></div>
+                </div>
+            </div>
+
+            <form class="card panel reveal" id="settingsForm" novalidate>
+                <div class="panel-head"><div><h3><i class="fas fa-building-columns"></i> Institution details</h3><p>Shown to your members</p></div></div>
+                <div class="three-col">
+                    <div class="field"><label class="label" for="setName">Name</label><input class="input" id="setName" maxlength="80" required></div>
+                    <div class="field"><label class="label" for="setCity">City</label><input class="input" id="setCity" maxlength="50"></div>
+                    <div class="field"><label class="label" for="setCampus">Campus / branch</label><input class="input" id="setCampus" maxlength="60"></div>
+                </div>
+                <button class="btn btn-primary" type="submit" id="settingsSave"><i class="fas fa-check"></i> Save details</button>
+            </form>
+        </section>
+    </main>
+</div>
+
+<button class="fab" id="fab" hidden aria-label="Add"><i class="fas fa-plus"></i></button>
+<nav class="tabbar" id="tabbar" aria-label="Institution" hidden></nav>
+
+<!-- Log progress (student) -->
+<div class="sheet-backdrop" id="logSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><div><h3 id="logTitle">Log progress 🔥</h3><p>Your teachers and classmates will see this</p></div><button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+        <div class="sheet-body">
+            <form id="logForm" novalidate>
+                <div class="field"><label class="label">Category</label>
+                    <div class="cat-pills" id="catPills">
+                        <button type="button" data-cat="study" class="on">📚 Study</button><button type="button" data-cat="reading">📖 Reading</button><button type="button" data-cat="coding">💻 Coding</button><button type="button" data-cat="goals">🎯 Goals</button><button type="button" data-cat="fitness">💪 Fitness</button><button type="button" data-cat="creative">🎨 Creative</button><button type="button" data-cat="mindfulness">🧘 Mindful</button>
+                    </div>
+                </div>
+                <div class="field"><label class="label" for="logText">What did you do today?</label><textarea class="textarea" id="logText" maxlength="600" placeholder="e.g. Solved 15 algebra problems and revised chapter 4"></textarea><div class="field-foot"><span id="logCount">0/600</span></div></div>
+                <button class="btn btn-primary btn-block btn-lg" type="submit" id="logSubmit"><i class="fas fa-fire"></i> Post progress</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Announcement (staff) -->
+<div class="sheet-backdrop" id="annSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="annTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><div><h3 id="annTitle">New announcement</h3><p>Shown to students in the app</p></div><button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+        <div class="sheet-body">
+            <form id="annForm" novalidate>
+                <div class="field"><label class="label" for="annAudience">For</label><select class="select" id="annAudience"><option value="all">Everyone</option></select></div>
+                <div class="field"><label class="label" for="annHead">Title</label><input class="input" id="annHead" maxlength="80" placeholder="e.g. Weekend revision challenge"></div>
+                <div class="field"><label class="label" for="annBody">Message</label><textarea class="textarea" id="annBody" maxlength="800"></textarea></div>
+                <button class="btn btn-primary btn-block btn-lg" type="submit" id="annSubmit"><i class="fas fa-bullhorn"></i> Publish</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Student detail (staff) -->
+<div class="sheet-backdrop" id="stuSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Student details">
+        <div class="sheet-handle"></div>
+        <div class="sheet-body" id="stuBody"></div>
+    </div>
+</div>
+
+<!-- Nudge / praise (staff) -->
+<div class="sheet-backdrop" id="noteSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><div><h3 id="noteTitle">Send a nudge</h3><p id="noteTo"></p></div><button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+        <div class="sheet-body">
+            <form id="noteForm" novalidate>
+                <div class="field"><label class="label" for="noteText">Message</label><textarea class="textarea" id="noteText" maxlength="300"></textarea></div>
+                <button class="btn btn-primary btn-block btn-lg" type="submit" id="noteSubmit"><i class="fas fa-paper-plane"></i> Send</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit my details -->
+<div class="sheet-backdrop" id="meSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head"><div><h3 id="meTitle">My details</h3><p>Only for this institution</p></div><button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+        <div class="sheet-body">
+            <form id="meForm" novalidate>
+                <div class="field"><label class="label" for="meNameIn">Name</label><input class="input" id="meNameIn" maxlength="60"></div>
+                <div class="field" data-me="student"><label class="label" for="meClassIn">Class / batch</label><input class="input" id="meClassIn" maxlength="30"></div>
+                <div class="field" data-me="teacher"><label class="label" for="meSubjectIn">Subject(s)</label><input class="input" id="meSubjectIn" maxlength="60"></div>
+                <button class="btn btn-primary btn-block btn-lg" type="submit">Save</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="institution-app.js"></script>
+</body>
+</html>

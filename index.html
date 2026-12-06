@@ -39,9 +39,10 @@
             <a href="#how">How it works</a>
             <a href="#cards">Growth Cards</a>
             <a href="#try">Try it</a>
+            <a href="#institutions" class="nav-inst"><i class="fas fa-building-columns"></i> Institutions</a>
         </nav>
         <div class="nav-actions">
-            <a href="auth.html" class="nav-login">Log in</a>
+            <a href="auth.html" class="nav-login" id="navLogin">Log in</a>
             <a href="auth.html" class="btn-3d btn-3d-sm"><span>Get started</span></a>
             <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
         </div>
@@ -306,6 +307,217 @@
     </div>
 </section>
 
+<!-- ================= INSTITUTIONAL MODEL ================= -->
+<section class="section inst-model" id="institutions">
+    <div class="section-head reveal">
+        <span class="kicker"><i class="fas fa-building-columns"></i> UrjaRise for Institutions</span>
+        <h2>One campus. <span class="grad">Every student rising.</span></h2>
+        <p>Schools, colleges, coaching and tuition centres get their own private UrjaRise space. Students build daily study habits, teachers see who's on track, and the owner sees the whole campus, live.</p>
+    </div>
+
+    <!-- 3D campus tower + role explorer -->
+    <div class="im-explorer">
+        <div class="im-stage reveal" aria-label="3D model of an institution on UrjaRise. Tap a floor to learn about that role.">
+            <div class="im-scene" id="imScene">
+                <button class="im-floor f-student" data-role="student" aria-label="Students floor">
+                    <span class="im-slab"><i class="t"><b>Students</b><span class="im-dots"></span></i><i class="fr"></i><i class="rt"></i></span>
+                </button>
+                <button class="im-floor f-teacher" data-role="teacher" aria-label="Teachers floor">
+                    <span class="im-slab"><i class="t"><b>Teachers</b></i><i class="fr"></i><i class="rt"></i></span>
+                </button>
+                <button class="im-floor f-owner" data-role="owner" aria-label="Owner floor">
+                    <span class="im-slab"><i class="t"><b>Owner</b></i><i class="fr"></i><i class="rt"></i></span>
+                </button>
+                <span class="im-beam"></span>
+            </div>
+            <div class="im-labels">
+                <button class="im-tag tag-owner" data-role="owner"><i class="fas fa-crown"></i> Owner <small>creates &amp; controls</small></button>
+                <button class="im-tag tag-teacher" data-role="teacher"><i class="fas fa-chalkboard-user"></i> Teachers <small>guide &amp; motivate</small></button>
+                <button class="im-tag tag-student" data-role="student"><i class="fas fa-user-graduate"></i> Students <small>log &amp; rise</small></button>
+            </div>
+            <div class="im-keys" aria-hidden="true">
+                <span class="im-key k-teacher"><i class="fas fa-key"></i> Teacher code</span>
+                <span class="im-key k-student"><i class="fas fa-key"></i> Student code</span>
+            </div>
+            <p class="drag-hint im-hint"><i class="fas fa-hand-pointer"></i> Tap a floor</p>
+        </div>
+
+        <div class="im-panel reveal" id="imPanel">
+            <div class="im-guide" id="imGuide"></div>
+            <div class="im-tabs" role="tablist">
+                <button class="im-tab" role="tab" data-role="owner"><i class="fas fa-crown"></i> Owner</button>
+                <button class="im-tab" role="tab" data-role="teacher"><i class="fas fa-chalkboard-user"></i> Teacher</button>
+                <button class="im-tab" role="tab" data-role="student"><i class="fas fa-user-graduate"></i> Student</button>
+            </div>
+            <div class="im-role" id="imRole" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <!-- Journey -->
+    <div class="im-journey reveal" id="imJourney">
+        <h3 class="im-sub">How it works <span>in 4 steps</span></h3>
+        <div class="im-track"><span class="im-track-fill"></span></div>
+        <ol class="im-steps">
+            <li class="im-step">
+                <span class="im-cube c1"><i class="fas fa-crown"></i></span>
+                <b>Owner creates the institution</b>
+                <p>Name, type and city. Takes about a minute with a verified email.</p>
+            </li>
+            <li class="im-step">
+                <span class="im-cube c2"><i class="fas fa-key"></i></span>
+                <b>Two separate codes are made</b>
+                <p>An 8-character <em>student code</em> and a longer 10-character <em>teacher code</em>.</p>
+            </li>
+            <li class="im-step">
+                <span class="im-cube c3"><i class="fas fa-door-open"></i></span>
+                <b>People join with their code</b>
+                <p>Students get in instantly. Teachers wait until the owner approves them.</p>
+            </li>
+            <li class="im-step">
+                <span class="im-cube c4"><i class="fas fa-fire"></i></span>
+                <b>Everyone rises, together</b>
+                <p>Students log daily. Teachers and the owner watch streaks, nudge and cheer, live.</p>
+            </li>
+        </ol>
+    </div>
+
+    <!-- Pros -->
+    <div class="im-pros">
+        <h3 class="im-sub reveal">Why institutions <span>choose this model</span></h3>
+        <div class="im-pro-grid">
+            <article class="im-pro tilt reveal big">
+                <span class="im-pro-ico p-orange"><i class="fas fa-eye"></i></span>
+                <h4>See every student's momentum, live</h4>
+                <p>Who logged today, current and best streaks, total logs and 14-day consistency for every student. It updates by itself, so there are no registers or spreadsheets to keep.</p>
+                <div class="im-mini-kpis" aria-hidden="true">
+                    <span><b>71%</b><small>active today</small></span>
+                    <span><b>4.3</b><small>avg streak</small></span>
+                    <span><b>25</b><small>logs this week</small></span>
+                </div>
+                <small class="im-note">Example numbers</small>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-amber"><i class="fas fa-bell"></i></span>
+                <h4>Catch students before they drift</h4>
+                <p>“Needs a nudge” automatically lists anyone with no activity for 2+ days, so teachers act early instead of finding out at exam time.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-green"><i class="fas fa-paper-plane"></i></span>
+                <h4>Nudge &amp; praise in one tap</h4>
+                <p>Send a personal nudge, a shout-out, or nudge every inactive student at once. Messages land on the student's home screen.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-violet"><i class="fas fa-bullhorn"></i></span>
+                <h4>Class-wise announcements</h4>
+                <p>Post tests, challenges and notices to everyone, or only to one class or batch.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-rose"><i class="fas fa-trophy"></i></span>
+                <h4>Healthy competition</h4>
+                <p>A private leaderboard, streak badges and “cheers” from classmates make consistency something students want, not something they're told.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-sky"><i class="fas fa-house-laptop"></i></span>
+                <h4>Learning continues after class</h4>
+                <p>The daily log keeps students studying at home, between lectures and on holidays. That's the habit that drives results.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-orange"><i class="fas fa-file-csv"></i></span>
+                <h4>Reports in one click</h4>
+                <p>Download a CSV of every student: class, streaks, logs, last active and consistency. Ready for meetings and parent conversations.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-green"><i class="fas fa-mobile-screen"></i></span>
+                <h4>Zero setup, any phone</h4>
+                <p>Nothing to install and no hardware. It works in the browser on any phone or laptop, and Google sign-in takes seconds.</p>
+            </article>
+            <article class="im-pro tilt reveal">
+                <span class="im-pro-ico p-violet"><i class="fas fa-user-astronaut"></i></span>
+                <h4>One login, two worlds</h4>
+                <p>A student can keep a personal UrjaRise and be part of their institution on the same account. The two spaces stay separate.</p>
+            </article>
+        </div>
+    </div>
+
+    <!-- Before / after -->
+    <div class="im-compare reveal">
+        <div class="im-col before">
+            <h4><i class="fas fa-circle-xmark"></i> Without it</h4>
+            <ul>
+                <li>You only find out a student stopped studying at exam time</li>
+                <li>Progress lives in registers, chats and memory</li>
+                <li>Motivation depends on reminders in class</li>
+                <li>No easy way to praise steady effort</li>
+                <li>Shared group links anyone can forward</li>
+            </ul>
+        </div>
+        <div class="im-vs"><span>VS</span></div>
+        <div class="im-col after">
+            <h4><i class="fas fa-circle-check"></i> With UrjaRise Institution</h4>
+            <ul>
+                <li>Inactive students show up after 2 days, automatically</li>
+                <li>One live dashboard for the whole campus</li>
+                <li>Streaks, badges &amp; leaderboards motivate every day</li>
+                <li>Praise any student in one tap</li>
+                <li>Role-based codes you can change or switch off anytime</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Security -->
+    <div class="im-security reveal">
+        <div class="im-shield"><i class="fas fa-shield-halved"></i></div>
+        <div class="im-sec-text">
+            <h3>Built secure from day one</h3>
+            <p>Every rule below is enforced on the server by Firebase security rules, not just hidden on screen.</p>
+        </div>
+        <ul class="im-sec-list">
+            <li><i class="fas fa-key"></i><span><b>Separate codes per role.</b> A student code can never give teacher access.</span></li>
+            <li><i class="fas fa-user-check"></i><span><b>Owner approves teachers.</b> Teachers wait until the owner says yes.</span></li>
+            <li><i class="fas fa-envelope-circle-check"></i><span><b>Verified emails.</b> Owners and teachers must verify their email.</span></li>
+            <li><i class="fas fa-rotate"></i><span><b>Change or switch off codes.</b> A leaked code stops working instantly.</span></li>
+            <li><i class="fas fa-user-lock"></i><span><b>Suspend or remove anyone.</b> Suspended members can't sneak back in.</span></li>
+            <li><i class="fas fa-eye-slash"></i><span><b>Private by default.</b> Only members see the institution. Codes can't be listed or searched.</span></li>
+        </ul>
+    </div>
+
+    <!-- FAQ -->
+    <div class="im-faq reveal">
+        <h3 class="im-sub">Questions <span>institutions ask</span></h3>
+        <details>
+            <summary>Can a student use UrjaRise personally and with their school?</summary>
+            <p>Yes. It's one account. Their personal streaks, friends and Growth Cards stay in the individual app. Their institution logs, leaderboard and announcements live in the institution space.</p>
+        </details>
+        <details>
+            <summary>What happens if a join code gets shared outside the institution?</summary>
+            <p>The owner taps “New code” and the old one stops working immediately. Everyone who already joined keeps access. The owner can also switch a code off completely.</p>
+        </details>
+        <details>
+            <summary>Can teachers see the teacher code or remove people?</summary>
+            <p>No. Teachers can see and share the student code, nudge, praise and post announcements. Only the owner sees the teacher code, approves teachers, and suspends or removes members.</p>
+        </details>
+        <details>
+            <summary>Do teachers see students' email addresses?</summary>
+            <p>Owners and teachers of that institution can see members' names and emails, to identify them. Classmates only see each other's names, classes and progress.</p>
+        </details>
+        <details>
+            <summary>Does it work for a small tuition class?</summary>
+            <p>Yes. It works the same for 5 students or 500. Create the institution, share the student code in your class group, and you're live.</p>
+        </details>
+    </div>
+
+    <!-- CTA -->
+    <div class="im-cta reveal">
+        <div class="im-cta-orb" aria-hidden="true"></div>
+        <h3>Bring UrjaRise to your institution</h3>
+        <p>Create your institution in about two minutes, or join yours with the code you were given.</p>
+        <div class="im-cta-btns">
+            <a href="institution.html?role=owner" class="btn-3d btn-3d-md"><span><i class="fas fa-crown"></i> Create my institution</span></a>
+            <a href="institution.html" class="btn-ghost"><i class="fas fa-key"></i> I have a join code</a>
+        </div>
+    </div>
+</section>
+
 <!-- ================= TRY IT ================= -->
 <section class="section" id="try">
     <div class="try-card reveal">
@@ -369,6 +581,7 @@
             <a href="#features">Features</a>
             <a href="#how">How it works</a>
             <a href="#cards">Growth Cards</a>
+            <a href="#institutions">Institutions</a>
             <a href="auth.html">Log in</a>
         </nav>
         <p class="copyright">© <span id="year">2026</span> UrjaRise. Built for people who show up.</p>
@@ -385,6 +598,47 @@
             <button class="btn-ghost" id="packClose">Close</button>
             <a href="auth.html" class="btn-3d btn-3d-sm"><span>Get my starter pack</span></a>
         </div>
+    </div>
+</div>
+
+<!-- Join chooser: Individual or Institution -->
+<div class="join-overlay" id="joinOverlay" hidden>
+    <div class="join-modal" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+        <button class="join-close" id="joinClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+        <span class="kicker">Start Rising</span>
+        <h2 id="joinTitle">How do you want to join <span class="grad">UrjaRise?</span></h2>
+        <p class="join-sub">One account works for both. You can be an individual and part of an institution at the same time.</p>
+
+        <div class="join-grid">
+            <a href="auth.html" class="join-card jc-individual" id="joinIndividual">
+                <div class="jc-glow"></div>
+                <div class="jc-icon"><i class="fas fa-user-astronaut"></i></div>
+                <span class="jc-kicker">For you</span>
+                <h3>Individual</h3>
+                <p>Your own streaks, feed, friends, leaderboard and Growth Cards.</p>
+                <ul>
+                    <li><i class="fas fa-check"></i> Daily streaks &amp; Urja Points</li>
+                    <li><i class="fas fa-check"></i> Friends, chat &amp; respect</li>
+                    <li><i class="fas fa-check"></i> Collect Growth Cards</li>
+                </ul>
+                <span class="jc-go" id="joinIndividualLabel">Continue as Individual <i class="fas fa-arrow-right"></i></span>
+            </a>
+
+            <a href="institution.html" class="join-card jc-institution">
+                <div class="jc-glow"></div>
+                <div class="jc-icon"><i class="fas fa-building-columns"></i></div>
+                <span class="jc-kicker">School · College · Coaching</span>
+                <h3>Institution</h3>
+                <p>Join your institution as a student or teacher, or create one as the owner.</p>
+                <ul>
+                    <li><i class="fas fa-user-graduate"></i> Students join with a student code</li>
+                    <li><i class="fas fa-chalkboard-user"></i> Teachers join with a teacher code</li>
+                    <li><i class="fas fa-crown"></i> Owners create &amp; manage</li>
+                </ul>
+                <span class="jc-go">Continue as Institution <i class="fas fa-arrow-right"></i></span>
+            </a>
+        </div>
+        <p class="join-foot"><i class="fas fa-shield-halved"></i> Institution access is protected by separate student and teacher join codes.</p>
     </div>
 </div>
 
