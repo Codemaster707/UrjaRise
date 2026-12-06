@@ -619,6 +619,26 @@ body.staff .ix-shell { max-width: 1240px; }
 
 body.student.on-home .fab { display: none; }
 
+/* ---------- Polish: transitions, glowing tabs, gradient title, 3D modals ---------- */
+.view:not([hidden]) { animation: viewIn .5s var(--ease); }
+@keyframes viewIn { from { opacity: 0; transform: translateY(14px) scale(.99); } }
+.ix-title h1 { background: linear-gradient(90deg, var(--text) 55%, var(--brand)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+body.ix .tabbar { backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); }
+body.ix .tabbar .tab { position: relative; transition: color .25s; }
+body.ix .tabbar .tab i { transition: transform .35s var(--spring); }
+body.ix .tabbar .tab.active i { transform: translateY(-3px) scale(1.15); filter: drop-shadow(0 4px 8px rgba(255, 90, 31, .55)); }
+body.ix .tabbar .tab.active::before { content: ""; position: absolute; top: 4px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: var(--fire); box-shadow: 0 0 12px rgba(255, 106, 31, .8); animation: tabGlow .4s var(--spring); }
+@keyframes tabGlow { from { width: 0; margin-left: 0; } }
+body.ix .fab { background: var(--fire); box-shadow: 0 16px 30px -10px rgba(255, 70, 20, .85), inset 0 1px 0 rgba(255,255,255,.45); }
+body.ix .fab:hover { transform: translateY(-3px) rotate(90deg); }
+body.ix .fab i { transition: transform .3s var(--spring); }
+@media (min-width: 720px) {
+    body.ix .sheet-backdrop { align-items: center; }
+    body.ix .sheet { border-radius: 28px; max-width: 540px; transform: perspective(1200px) rotateX(12deg) translateY(40px) scale(.94); opacity: 0; transition: transform .45s var(--spring), opacity .3s; }
+    body.ix .sheet-backdrop.is-open .sheet { transform: none; opacity: 1; }
+    body.ix .sheet-handle { display: none; }
+}
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */

@@ -12,6 +12,8 @@ import {
     onUser, isVerified, getMembership, listMyInstitutions, rememberInstitution
 } from "./institution-core.js";
 import { escapeHTML, toast, openSheet, closeSheet, bindSheet } from "./urja-core.js";
+import { createMascot } from "./institution-mascot.js";
+import { confetti, enableTilt, spawnEmbers, followSpot } from "./institution-fx.js";
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -24,6 +26,46 @@ let found = null; // { code, instId, name }
 ["joinSheet", "ownerSheet", "doneSheet"].forEach((id) => bindSheet($(id)));
 
 // ------------------------------------------------------------------
+// Atmosphere: embers, pointer spotlight, 3D tilt, Urja
+// ------------------------------------------------------------------
+spawnEmbers($("embers"));
+followSpot($("spot"));
+enableTilt();
+
+const LINES_OUT = [
+    "Hi! I'm Urja 🔥 Sign in and I'll walk you to the right door.",
+    "Already use UrjaRise? Same login works here.",
+    "Owners create, teachers guide, students rise. Everyone has their own door!"
+];
+const LINES_IN = [
+    "Which door is yours? Tap a card below 👇",
+    "Students get in instantly with the student code.",
+    "Teachers use the longer teacher code, and the owner approves them.",
+    "Owners create the institution and get two secret codes. 👑",
+    "Your individual UrjaRise stays separate and safe."
+];
+let lines = LINES_OUT, lineIdx = 0;
+let urja = null;
+function say(text) { urja?.say(text, { hold: 0 }); }
+function nextLine() { if (urja) say(lines[lineIdx++ % lines.length]); }
+function mountUrja(host) {
+    if (!host || host.dataset.mounted) return;
+    host.dataset.mounted = "1";
+    urja = createMascot(host, { onTap: nextLine });
+    urja.setMood("happy");
+}
+
+// Hovering a door makes Urja describe it
+const DOOR_LINES = {
+    student: "Students log daily progress, build streaks and climb the class leaderboard 🔥",
+    teacher: "Teachers see every student's momentum and can nudge or praise in one tap 🎓",
+    owner: "Owners create the institution, approve teachers and control both codes 👑"
+};
+document.querySelectorAll(".hb-door").forEach((d) => d.addEventListener("pointerenter", () => {
+    if (urja && matchMedia("(hover: hover)").matches) { urja.setMood(d.dataset.role === "owner" ? "proud" : "excited"); say(DOOR_LINES[d.dataset.role]); }
+}));
+
+// ------------------------------------------------------------------
 // Auth state
 // ------------------------------------------------------------------
 onUser(async (u) => {
@@ -33,7 +75,16 @@ onUser(async (u) => {
     show("hubView", !!u);
     show("signOutBtn", !!u);
     show("individualLink", !!u);
-    if (!u) return;
+    if (!u) {
+        lines = LINES_OUT; lineIdx = 0;
+        mountUrja($("heroMascot"));
+        setTimeout(nextLine, 900);
+        return;
+    }
+    urja = null;
+    lines = LINES_IN; lineIdx = 0;
+    mountUrja($("hubMascot"));
+    setTimeout(nextLine, 700);
 
     const first = (u.displayName || u.email || "there").split(/[ @]/)[0];
     $("helloText").textContent = `Hi ${first} 👋`;
@@ -105,10 +156,17 @@ function setMode(up) {
     signUpMode = up;
     $("modeSignIn").classList.toggle("active", !up);
     $("modeSignUp").classList.toggle("active", up);
-    $("emailSubmit").textContent = up ? "Create account" : "Sign in";
+    $("emailSubmit").innerHTML = `<span>${up ? "Create account" : "Sign in"}</span>`;
+    document.querySelector(".hb-seg")?.classList.toggle("up", up);
     $("authPassword").autocomplete = up ? "new-password" : "current-password";
     msg("authMsg", "");
 }
+$("eyeBtn").addEventListener("click", () => {
+    const pw = $("authPassword");
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    $("eyeBtn").innerHTML = `<i class="fas ${show ? "fa-eye-slash" : "fa-eye"}"></i>`;
+});
 $("modeSignIn").addEventListener("click", () => setMode(false));
 $("modeSignUp").addEventListener("click", () => setMode(true));
 
@@ -157,19 +215,17 @@ async function renderMine() {
     show("mineSection", mine.length > 0);
     $("mineList").innerHTML = mine.map((m) => {
         const status = m.status === "active" ? "" :
-            m.status === "pending" ? `<span class="chip chip-warn">Waiting for approval</span>` :
+            m.status === "pending" ? `<span class="chip chip-warn"><i class="fas fa-hourglass-half"></i> Awaiting approval</span>` :
             m.status === "suspended" ? `<span class="chip chip-danger">Suspended</span>` :
             `<span class="chip chip-danger">Access removed</span>`;
         const open = m.status === "active";
+        const tag = open ? "a" : "div";
         return `
-        <${open ? "a" : "div"} class="row ${open ? "row-click" : ""} inst-row" ${open ? `href="institution-app.html?i=${encodeURIComponent(m.instId)}" data-open="${escapeHTML(m.instId)}"` : ""}>
+        <${tag} class="hb-inst r-${escapeHTML(m.role)} ${open ? "" : "locked"}" ${open ? `href="institution-app.html?i=${encodeURIComponent(m.instId)}" data-open="${escapeHTML(m.instId)}"` : ""}>
             <span class="inst-avatar role-${escapeHTML(m.role)}"><i class="fas ${ROLE_ICON[m.role] || "fa-building"}"></i></span>
-            <div class="row-main">
-                <div class="row-title">${escapeHTML(m.name)}</div>
-                <div class="row-sub">${escapeHTML(ROLE_LABEL[m.role] || "Member")}</div>
-            </div>
-            ${status || `<i class="fas fa-chevron-right muted"></i>`}
-        </${open ? "a" : "div"}>`;
+            <div class="hb-inst-main"><b>${escapeHTML(m.name)}</b><small>${escapeHTML(ROLE_LABEL[m.role] || "Member")}</small></div>
+            ${status || `<span class="hb-inst-go"><i class="fas fa-arrow-right"></i></span>`}
+        </${tag}>`;
     }).join("");
 }
 $("mineList").addEventListener("click", (e) => {
@@ -195,6 +251,7 @@ function startRole(role) {
     if (role === ROLE.OWNER) {
         $("ownerName").value = $("ownerName").value || user.displayName || "";
         msg("ownerMsg", "");
+        updatePreview();
         openSheet($("ownerSheet"));
         setTimeout(() => $("instName").focus(), 300);
         return;
@@ -205,9 +262,12 @@ function startRole(role) {
     $("joinTitle").textContent = teacher ? "Join as teacher" : "Join as student";
     $("joinSubtitle").textContent = teacher ? "Use the teacher code from your institution's owner" : "Use the student code from your teacher or institution";
     $("codeLabel").textContent = teacher ? "Teacher join code" : "Student join code";
-    $("codeInput").placeholder = teacher ? "XXXXX-XXXXX" : "XXXX-XXXX";
     $("codeInput").value = "";
-    $("codeInput").maxLength = CODE_LENGTH[role] + 1;
+    $("codeInput").maxLength = CODE_LENGTH[role] + 4;
+    $("joinIco").className = `hb-sheet-ico ${teacher ? "indigo" : ""}`;
+    $("joinIco").innerHTML = `<i class="fas ${teacher ? "fa-chalkboard-user" : "fa-user-graduate"}"></i>`;
+    $("codeSubmit").innerHTML = `<span><i class="fas fa-key"></i> Check code</span>`;
+    renderOtp();
     msg("codeMsg", "");
     show("codeForm", true);
     show("detailsForm", false);
@@ -216,11 +276,30 @@ function startRole(role) {
     setTimeout(() => $("codeInput").focus(), 300);
 }
 
-// Format the code as the user types
+// One glowing box per character (the real input sits invisibly on top)
+function renderOtp(state = "") {
+    const n = CODE_LENGTH[joinRole];
+    const val = normalizeCode($("codeInput").value).slice(0, n);
+    const otp = $("otp");
+    otp.classList.toggle("teacher", joinRole === ROLE.TEACHER);
+    otp.classList.remove("bad", "good");
+    if (state) { void otp.offsetWidth; otp.classList.add(state); }
+    const half = Math.ceil(n / 2);
+    let html = "";
+    for (let i = 0; i < n; i++) {
+        if (i === half) html += `<span class="sep"></span>`;
+        const ch = val[i] || "";
+        html += `<span class="otp-box ${ch ? "filled" : ""} ${i === Math.min(val.length, n - 1) && val.length < n ? "cursor" : ""}">${escapeHTML(ch)}</span>`;
+    }
+    $("otpBoxes").innerHTML = html;
+}
 $("codeInput").addEventListener("input", () => {
-    const raw = normalizeCode($("codeInput").value).slice(0, CODE_LENGTH[joinRole]);
-    $("codeInput").value = raw.length > CODE_LENGTH[joinRole] / 2 ? formatCode(raw) : raw;
+    $("codeInput").value = normalizeCode($("codeInput").value).slice(0, CODE_LENGTH[joinRole]);
+    msg("codeMsg", "");
+    renderOtp();
 });
+$("codeInput").addEventListener("focus", () => $("otp").classList.add("focus"));
+$("codeInput").addEventListener("blur", () => $("otp").classList.remove("focus"));
 
 // ------------------------------------------------------------------
 // Step 1: check the code
@@ -229,14 +308,17 @@ $("codeForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const code = normalizeCode($("codeInput").value);
     if (code.length !== CODE_LENGTH[joinRole]) {
+        renderOtp("bad");
         return msg("codeMsg", `A ${joinRole} code has ${CODE_LENGTH[joinRole]} characters.`);
     }
     $("codeSubmit").disabled = true;
     try {
         const snap = await getDoc(doc(db, "joinCodes", code));
         const c = snap.exists() ? snap.data() : null;
+        if (!c || !c.active) renderOtp("bad");
         if (!c || !c.active) return msg("codeMsg", "This code isn't valid or has been turned off. Ask your institution for the current code.");
         if (c.role !== joinRole) {
+            renderOtp("bad");
             return msg("codeMsg", c.role === ROLE.TEACHER
                 ? "That's a teacher code. Teachers should choose “I'm a Teacher”."
                 : "That's a student code. Students should choose “I'm a Student”.");
@@ -247,11 +329,13 @@ $("codeForm").addEventListener("submit", async (e) => {
             return msg("codeMsg", what, "info");
         }
         found = { code, instId: c.institutionId, name: c.institutionName || "Institution" };
+        renderOtp("good");
+        await new Promise((r) => setTimeout(r, 450));
         $("foundName").textContent = found.name;
         $("foundRole").textContent = ROLE_LABEL[joinRole];
         $("foundRole").className = `chip ${joinRole === ROLE.TEACHER ? "chip-info" : "chip-brand"}`;
         $("detName").value = $("detName").value || user.displayName || "";
-        $("detailsSubmit").textContent = joinRole === ROLE.TEACHER ? "Request teacher access" : "Join institution";
+        $("detailsSubmit").innerHTML = `<span>${joinRole === ROLE.TEACHER ? `<i class="fas fa-paper-plane"></i> Request teacher access` : `<i class="fas fa-fire"></i> Join institution`}</span>`;
         msg("detailsMsg", "");
         show("codeForm", false);
         show("detailsForm", true);
@@ -307,14 +391,19 @@ $("detailsForm").addEventListener("submit", async (e) => {
         closeSheet($("joinSheet"));
         await renderMine();
         if (teacher) {
+            urja?.setMood("proud");
+            say("Request sent! I'll keep your seat warm until the owner approves 🎓");
             showDone(`
                 <div class="done-icon pending"><i class="fas fa-hourglass-half"></i></div>
                 <h3>Request sent</h3>
                 <p>The owner of <b>${escapeHTML(found.name)}</b> must approve you before you get teacher access. You'll see it under <b>My institutions</b> once approved.</p>
-                <button class="btn btn-primary btn-block btn-lg" data-close-sheet>Got it</button>`);
+                <button class="hb-btn3d" data-close-sheet><span>Got it</span></button>`);
         } else {
             rememberInstitution(found.instId);
-            location.href = `institution-app.html?i=${encodeURIComponent(found.instId)}`;
+            confetti();
+            urja?.celebrate();
+            say(`Welcome to ${found.name}! Taking you in… 🔥`);
+            setTimeout(() => { location.href = `institution-app.html?i=${encodeURIComponent(found.instId)}`; }, 1300);
         }
     } catch (err) {
         console.error(err);
@@ -370,6 +459,7 @@ $("ownerForm").addEventListener("submit", async (e) => {
         rememberInstitution(instId);
         closeSheet($("ownerSheet"));
         await renderMine();
+        setTimeout(() => { confetti({ count: 180 }); urja?.celebrate(); say(`${name} is live! Share the codes wisely 👑`); }, 350);
         showDone(`
             <div class="done-icon"><i class="fas fa-crown"></i></div>
             <h3>${escapeHTML(name)} is live 🎉</h3>
@@ -378,7 +468,7 @@ $("ownerForm").addEventListener("submit", async (e) => {
                 <div class="code-box student"><small><i class="fas fa-user-graduate"></i> Student code</small><b>${formatCode(studentCode)}</b><button class="btn btn-sm btn-soft" data-copy="${studentCode}"><i class="far fa-copy"></i> Copy</button></div>
                 <div class="code-box teacher"><small><i class="fas fa-chalkboard-user"></i> Teacher code</small><b>${formatCode(teacherCode)}</b><button class="btn btn-sm btn-soft" data-copy="${teacherCode}"><i class="far fa-copy"></i> Copy</button></div>
             </div>
-            <a class="btn btn-primary btn-block btn-lg" href="institution-app.html?i=${encodeURIComponent(instId)}">Open my institution <i class="fas fa-arrow-right"></i></a>`);
+            <a class="hb-btn3d gold" href="institution-app.html?i=${encodeURIComponent(instId)}"><span><i class="fas fa-crown"></i> Open my institution <i class="fas fa-arrow-right"></i></span></a>`);
     } catch (err) {
         console.error(err);
         msg("ownerMsg", err?.code === "permission-denied"
@@ -399,3 +489,19 @@ document.addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(formatCode(b.dataset.copy)); toast("Code copied", { type: "success" }); }
     catch { toast(formatCode(b.dataset.copy)); }
 });
+
+// ------------------------------------------------------------------
+// Owner: live 3D ID card preview
+// ------------------------------------------------------------------
+function updatePreview() {
+    const name = $("instName").value.trim();
+    $("pvName").textContent = name || "Your institution";
+    $("pvMeta").textContent = [$("instType").value || "Type", $("instCity").value.trim() || "City"].join(" · ");
+    $("pvOwner").textContent = $("ownerName").value.trim() || "—";
+}
+["instName", "instType", "instCity", "ownerName"].forEach((id) => $(id).addEventListener("input", () => {
+    updatePreview();
+    const n = $("pvName");
+    n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump");
+}));
+$("instType").addEventListener("change", updatePreview);

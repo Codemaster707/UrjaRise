@@ -4,151 +4,205 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>UrjaRise Institution · Join or create</title>
-    <meta name="theme-color" content="#f7f4f0" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0d0b09" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#07060a">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="urja.css">
     <link rel="stylesheet" href="institution.css">
+    <link rel="stylesheet" href="institution-hub.css">
 </head>
-<body class="inst-body">
-<div class="app">
+<body class="hub">
 
-    <header class="topbar">
-        <a href="index.html" class="icon-btn" aria-label="Back to UrjaRise home"><i class="fas fa-arrow-left"></i></a>
-        <div class="topbar-title">
-            <p>UrjaRise</p>
-            <h1>Institution</h1>
-        </div>
-        <div class="topbar-actions">
-            <a href="feed.html" class="icon-btn" id="individualLink" hidden aria-label="Open my individual UrjaRise" title="My individual UrjaRise"><i class="fas fa-user-astronaut"></i></a>
-            <button class="icon-btn icon-btn-danger" id="signOutBtn" hidden aria-label="Sign out"><i class="fas fa-arrow-right-from-bracket"></i></button>
-        </div>
-    </header>
+<!-- Cinematic background -->
+<div class="hb-bg" aria-hidden="true">
+    <span class="hb-orb a"></span><span class="hb-orb b"></span><span class="hb-orb c"></span>
+    <div class="hb-grid"></div>
+    <div class="hb-embers" id="embers"></div>
+    <div class="hb-spot" id="spot"></div>
+</div>
 
+<header class="hb-top">
+    <a href="index.html" class="hb-logo" aria-label="UrjaRise home">
+        <span class="hb-logo-mark"><i class="fas fa-fire-flame-curved"></i></span>
+        <span class="hb-logo-text">Urja<span>Rise</span> <em>Institution</em></span>
+    </a>
+    <div class="hb-top-actions">
+        <a href="feed.html" class="hb-pill" id="individualLink" hidden title="My individual UrjaRise"><i class="fas fa-user-astronaut"></i> <span>My UrjaRise</span></a>
+        <button class="hb-icon" id="signOutBtn" hidden aria-label="Sign out" title="Sign out"><i class="fas fa-arrow-right-from-bracket"></i></button>
+    </div>
+</header>
+
+<main class="hb-main">
     <!-- Loading -->
-    <div id="bootView" class="boot"><span class="spinner-lg"></span></div>
+    <div id="bootView" class="hb-boot">
+        <div class="hb-boot-ring"><span></span><span></span><i class="fas fa-fire"></i></div>
+        <p>Opening the institution portal…</p>
+    </div>
 
-    <!-- ============ SIGNED OUT ============ -->
-    <section id="signInView" hidden>
-        <div class="inst-hero">
-            <div class="inst-hero-icon"><i class="fas fa-building-columns"></i></div>
-            <h2>Sign in to continue</h2>
-            <p>Use your UrjaRise account. Already use UrjaRise as an individual? It's the same login.</p>
+    <!-- ===================== SIGNED OUT ===================== -->
+    <section id="signInView" class="hb-split" hidden>
+        <div class="hb-hero">
+            <span class="hb-kicker"><span class="dot"></span> UrjaRise for Institutions</span>
+            <h1>Your campus,<br><span class="hb-grad">on fire.</span></h1>
+            <p class="hb-lead">One portal for students, teachers and owners. Build daily study habits, see every student's momentum live, and keep it all secure with separate join codes.</p>
+
+            <div class="hb-portal" aria-hidden="true">
+                <div class="hb-ring r1"></div><div class="hb-ring r2"></div><div class="hb-ring r3"></div>
+                <span class="hb-sat s1"><i class="fas fa-crown"></i></span>
+                <span class="hb-sat s2"><i class="fas fa-chalkboard-user"></i></span>
+                <span class="hb-sat s3"><i class="fas fa-user-graduate"></i></span>
+                <div class="hb-portal-core" id="heroMascot"></div>
+            </div>
+
+            <ul class="hb-trust">
+                <li><i class="fas fa-shield-halved"></i> Role-based codes</li>
+                <li><i class="fas fa-user-check"></i> Owner-approved teachers</li>
+                <li><i class="fas fa-bolt"></i> Live dashboards</li>
+            </ul>
         </div>
 
-        <div class="section">
-            <div class="card auth-card">
-                <div class="seg" role="tablist">
+        <div class="hb-auth">
+            <div class="hb-glass auth-card" data-tilt>
+                <div class="hb-auth-head">
+                    <span class="hb-auth-ico"><i class="fas fa-building-columns"></i></span>
+                    <div><h2>Sign in to continue</h2><p>Same login as your individual UrjaRise.</p></div>
+                </div>
+
+                <div class="hb-seg" role="tablist">
+                    <span class="hb-seg-glider"></span>
                     <button class="seg-btn active" id="modeSignIn" type="button" role="tab">Sign in</button>
                     <button class="seg-btn" id="modeSignUp" type="button" role="tab">Create account</button>
                 </div>
 
-                <button class="btn btn-outline btn-block btn-lg google-btn" id="googleBtn" type="button">
-                    <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="20" height="20">
+                <button class="hb-google" id="googleBtn" type="button">
+                    <span class="g-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg></span>
                     Continue with Google
                 </button>
 
                 <div class="or"><span>or with email</span></div>
 
                 <form id="emailForm" novalidate>
-                    <div class="field">
-                        <label class="label" for="authEmail">Email</label>
-                        <div class="input-icon"><i class="fas fa-envelope"></i><input class="input" type="email" id="authEmail" autocomplete="email" required></div>
-                    </div>
-                    <div class="field">
-                        <label class="label" for="authPassword">Password</label>
-                        <div class="input-icon"><i class="fas fa-lock"></i><input class="input" type="password" id="authPassword" autocomplete="current-password" minlength="8" required></div>
-                        <div class="field-foot"><button type="button" class="link" id="forgotBtn">Forgot password?</button></div>
-                    </div>
+                    <label class="hb-field">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="authEmail" autocomplete="email" required placeholder=" ">
+                        <span>Email address</span>
+                    </label>
+                    <label class="hb-field">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="authPassword" autocomplete="current-password" minlength="8" required placeholder=" ">
+                        <span>Password</span>
+                        <button type="button" class="hb-eye" id="eyeBtn" aria-label="Show password"><i class="fas fa-eye"></i></button>
+                    </label>
+                    <div class="hb-row-end"><button type="button" class="link" id="forgotBtn">Forgot password?</button></div>
                     <p class="form-msg" id="authMsg" role="status"></p>
-                    <button class="btn btn-primary btn-block btn-lg" id="emailSubmit" type="submit">Sign in</button>
+                    <button class="hb-btn3d" id="emailSubmit" type="submit"><span>Sign in</span></button>
                 </form>
             </div>
         </div>
     </section>
 
-    <!-- ============ SIGNED IN ============ -->
+    <!-- ===================== SIGNED IN ===================== -->
     <section id="hubView" hidden>
-        <div class="inst-hero compact">
-            <p class="hello" id="helloText">Hi 👋</p>
-            <h2>Your institution space</h2>
+        <div class="hb-welcome">
+            <div class="hb-welcome-mascot" id="hubMascot"></div>
+            <div class="hb-welcome-text">
+                <p class="hb-hello" id="helloText">Hi 👋</p>
+                <h1>Who are you <span class="hb-grad">today?</span></h1>
+                <p class="hb-lead">Pick your role. Each role has its own secure door.</p>
+            </div>
         </div>
 
         <!-- Email verification (needed for teachers & owners) -->
-        <div class="section" id="verifyBox" hidden>
-            <div class="card verify-card">
-                <i class="fas fa-envelope-circle-check"></i>
-                <div>
-                    <b>Verify your email</b>
-                    <p>Teachers and owners must verify their email first. We sent a link to <span id="verifyEmail"></span>.</p>
-                    <div class="verify-actions">
-                        <button class="btn btn-sm btn-primary" id="verifiedBtn">I've verified</button>
-                        <button class="btn btn-sm btn-soft" id="resendBtn">Resend link</button>
-                    </div>
-                </div>
+        <div id="verifyBox" class="hb-verify" hidden>
+            <span class="hb-verify-ico"><i class="fas fa-envelope-circle-check"></i></span>
+            <div class="hb-verify-text">
+                <b>Verify your email to unlock Teacher &amp; Owner</b>
+                <p>We sent a link to <span id="verifyEmail"></span>. Students can join without it.</p>
+            </div>
+            <div class="verify-actions">
+                <button class="btn btn-sm btn-primary" id="verifiedBtn"><i class="fas fa-rotate"></i> I've verified</button>
+                <button class="btn btn-sm hb-ghost-btn" id="resendBtn">Resend link</button>
             </div>
         </div>
 
-        <div class="section" id="mineSection" hidden>
-            <div class="section-head"><h3><i class="fas fa-building"></i> My institutions</h3></div>
-            <div class="card list-card" id="mineList"></div>
+        <!-- The three doors -->
+        <div class="hb-doors">
+            <button class="hb-door d-student role-card" data-role="student" type="button" data-tilt>
+                <span class="hb-door-glow"></span>
+                <span class="hb-door-num">01</span>
+                <span class="hb-door-cube"><i class="fas fa-user-graduate"></i></span>
+                <b>I'm a Student</b>
+                <small>Join with the <strong>student code</strong> and start your streak today.</small>
+                <ul><li><i class="fas fa-check"></i> Instant access</li><li><i class="fas fa-check"></i> Streaks, badges &amp; ranks</li><li><i class="fas fa-check"></i> 8-character code</li></ul>
+                <span class="hb-door-go">Enter as Student <i class="fas fa-arrow-right"></i></span>
+            </button>
+            <button class="hb-door d-teacher role-card" data-role="teacher" type="button" data-tilt>
+                <span class="hb-door-glow"></span>
+                <span class="hb-door-num">02</span>
+                <span class="hb-door-cube"><i class="fas fa-chalkboard-user"></i></span>
+                <b>I'm a Teacher</b>
+                <small>Join with the <strong>teacher code</strong>. The owner approves you.</small>
+                <ul><li><i class="fas fa-check"></i> Live student dashboard</li><li><i class="fas fa-check"></i> Nudge, praise, announce</li><li><i class="fas fa-lock"></i> Verified email needed</li></ul>
+                <span class="hb-door-go">Enter as Teacher <i class="fas fa-arrow-right"></i></span>
+            </button>
+            <button class="hb-door d-owner role-card" data-role="owner" type="button" data-tilt>
+                <span class="hb-door-glow"></span>
+                <span class="hb-door-num">03</span>
+                <span class="hb-door-cube"><i class="fas fa-crown"></i></span>
+                <b>I'm the Owner</b>
+                <small>Create your institution and get its <strong>two secret codes</strong>.</small>
+                <ul><li><i class="fas fa-check"></i> Full control &amp; reports</li><li><i class="fas fa-check"></i> Approve teachers</li><li><i class="fas fa-lock"></i> Verified email needed</li></ul>
+                <span class="hb-door-go">Create institution <i class="fas fa-arrow-right"></i></span>
+            </button>
         </div>
 
-        <div class="section">
-            <div class="section-head">
-                <h3><i class="fas fa-door-open"></i> Join or create</h3>
-                <p>Who are you here?</p>
-            </div>
-            <div class="role-grid">
-                <button class="role-card rc-student" data-role="student" type="button">
-                    <span class="rc-icon"><i class="fas fa-user-graduate"></i></span>
-                    <span class="rc-text"><b>I'm a Student</b><small>Join with the <strong>student code</strong> from your institution</small></span>
-                    <i class="fas fa-chevron-right rc-go"></i>
-                </button>
-                <button class="role-card rc-teacher" data-role="teacher" type="button">
-                    <span class="rc-icon"><i class="fas fa-chalkboard-user"></i></span>
-                    <span class="rc-text"><b>I'm a Teacher</b><small>Join with the <strong>teacher code</strong>. The owner approves you</small></span>
-                    <i class="fas fa-chevron-right rc-go"></i>
-                </button>
-                <button class="role-card rc-owner" data-role="owner" type="button">
-                    <span class="rc-icon"><i class="fas fa-crown"></i></span>
-                    <span class="rc-text"><b>I'm the Owner</b><small>Create your institution and get its join codes</small></span>
-                    <i class="fas fa-chevron-right rc-go"></i>
-                </button>
-            </div>
-            <p class="security-note"><i class="fas fa-shield-halved"></i> Students and teachers use <b>different</b> codes, so a student code can never give teacher access.</p>
+        <!-- My institutions -->
+        <div id="mineSection" class="hb-mine" hidden>
+            <div class="hb-sec-head"><h2><i class="fas fa-building"></i> My institutions</h2><p>Jump back in</p></div>
+            <div class="hb-mine-grid" id="mineList"></div>
+        </div>
+
+        <div class="hb-secure">
+            <span><i class="fas fa-key"></i> Separate student &amp; teacher codes</span>
+            <span><i class="fas fa-user-check"></i> Teachers approved by the owner</span>
+            <span><i class="fas fa-rotate"></i> Codes can be changed anytime</span>
+            <span><i class="fas fa-server"></i> Enforced on the server</span>
         </div>
     </section>
-</div>
+</main>
 
 <!-- ============ JOIN SHEET (student / teacher) ============ -->
 <div class="sheet-backdrop" id="joinSheet" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <div class="sheet hb-sheet" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
         <div class="sheet-handle"></div>
         <div class="sheet-head">
-            <div><h3 id="joinTitle">Join as student</h3><p id="joinSubtitle">Enter the code from your institution</p></div>
+            <div class="hb-sheet-title"><span class="hb-sheet-ico" id="joinIco"><i class="fas fa-user-graduate"></i></span><div><h3 id="joinTitle">Join as student</h3><p id="joinSubtitle">Enter the code from your institution</p></div></div>
             <button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button>
         </div>
         <div class="sheet-body">
             <!-- step 1: code -->
             <form id="codeForm" novalidate>
-                <div class="field">
-                    <label class="label" for="codeInput" id="codeLabel">Student join code</label>
-                    <input class="input code-input" id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="XXXX-XXXX">
+                <div class="hb-steps"><span class="on">1 · Code</span><span>2 · Details</span></div>
+                <label class="label" for="codeInput" id="codeLabel">Student join code</label>
+                <div class="otp" id="otp">
+                    <input class="otp-input" id="codeInput" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="codeMsg">
+                    <div class="otp-boxes" id="otpBoxes" aria-hidden="true"></div>
                 </div>
+                <p class="otp-hint"><i class="fas fa-circle-info"></i> Paste or type it. Dashes and spaces don't matter.</p>
                 <p class="form-msg" id="codeMsg" role="status"></p>
-                <button class="btn btn-primary btn-block btn-lg" id="codeSubmit" type="submit">Check code</button>
+                <button class="hb-btn3d" id="codeSubmit" type="submit"><span><i class="fas fa-key"></i> Check code</span></button>
             </form>
 
             <!-- step 2: details -->
             <form id="detailsForm" hidden novalidate>
-                <div class="found-inst">
+                <div class="hb-steps"><span class="done"><i class="fas fa-check"></i> Code</span><span class="on">2 · Details</span></div>
+                <div class="found-inst hb-ticket">
                     <span class="found-icon"><i class="fas fa-building-columns"></i></span>
                     <div><small>You're joining</small><b id="foundName">—</b></div>
                     <span class="chip" id="foundRole">Student</span>
+                    <span class="hb-ticket-shine"></span>
                 </div>
                 <div class="field">
                     <label class="label" for="detName">Your full name</label>
@@ -168,8 +222,8 @@
                 </div>
                 <p class="form-msg" id="detailsMsg" role="status"></p>
                 <div class="two-btns">
-                    <button class="btn btn-soft btn-lg" type="button" id="detailsBack">Back</button>
-                    <button class="btn btn-primary btn-lg" type="submit" id="detailsSubmit">Join</button>
+                    <button class="btn btn-soft btn-lg" type="button" id="detailsBack"><i class="fas fa-arrow-left"></i> Back</button>
+                    <button class="hb-btn3d" type="submit" id="detailsSubmit"><span>Join</span></button>
                 </div>
             </form>
         </div>
@@ -178,33 +232,45 @@
 
 <!-- ============ OWNER SHEET ============ -->
 <div class="sheet-backdrop" id="ownerSheet" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
+    <div class="sheet hb-sheet wide" role="dialog" aria-modal="true" aria-labelledby="ownerTitle">
         <div class="sheet-handle"></div>
         <div class="sheet-head">
-            <div><h3 id="ownerTitle">Create your institution</h3><p>You'll be its owner</p></div>
+            <div class="hb-sheet-title"><span class="hb-sheet-ico gold"><i class="fas fa-crown"></i></span><div><h3 id="ownerTitle">Create your institution</h3><p>You'll be its owner</p></div></div>
             <button class="icon-btn" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button>
         </div>
         <div class="sheet-body">
+            <!-- Live 3D preview card -->
+            <div class="id-card-wrap">
+                <div class="id-card" id="idCard">
+                    <span class="id-shine"></span>
+                    <div class="id-top"><span class="id-logo"><i class="fas fa-fire-flame-curved"></i></span><small>UrjaRise Institution</small><span class="id-chip"></span></div>
+                    <b class="id-name" id="pvName">Your institution</b>
+                    <span class="id-meta" id="pvMeta">Type · City</span>
+                    <div class="id-bottom"><span><small>Owner</small><b id="pvOwner">—</b></span><span class="id-crown"><i class="fas fa-crown"></i></span></div>
+                </div>
+            </div>
             <form id="ownerForm" novalidate>
                 <div class="field">
                     <label class="label" for="instName">Institution name</label>
                     <input class="input" id="instName" maxlength="80" required placeholder="e.g. πLearn Academy">
                 </div>
-                <div class="field">
-                    <label class="label" for="instType">Type</label>
-                    <select class="select" id="instType" required>
-                        <option value="">Select…</option>
-                        <option>School</option>
-                        <option>College</option>
-                        <option>Coaching / Tuition centre</option>
-                        <option>University</option>
-                        <option>Online academy</option>
-                        <option>Other</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label class="label" for="instCity">City</label>
-                    <input class="input" id="instCity" maxlength="50" required placeholder="e.g. Jalna">
+                <div class="two-col-hb">
+                    <div class="field">
+                        <label class="label" for="instType">Type</label>
+                        <select class="select" id="instType" required>
+                            <option value="">Select…</option>
+                            <option>School</option>
+                            <option>College</option>
+                            <option>Coaching / Tuition centre</option>
+                            <option>University</option>
+                            <option>Online academy</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="instCity">City</label>
+                        <input class="input" id="instCity" maxlength="50" required placeholder="e.g. Jalna">
+                    </div>
                 </div>
                 <div class="field">
                     <label class="label" for="ownerName">Your name</label>
@@ -215,7 +281,7 @@
                     <span>I'm authorised to register this institution on UrjaRise.</span>
                 </label>
                 <p class="form-msg" id="ownerMsg" role="status"></p>
-                <button class="btn btn-primary btn-block btn-lg" type="submit" id="ownerSubmit">Create institution</button>
+                <button class="hb-btn3d gold" type="submit" id="ownerSubmit"><span><i class="fas fa-crown"></i> Create institution</span></button>
             </form>
         </div>
     </div>
@@ -223,7 +289,7 @@
 
 <!-- ============ RESULT SHEET ============ -->
 <div class="sheet-backdrop" id="doneSheet" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+    <div class="sheet hb-sheet" role="dialog" aria-modal="true" aria-label="Done">
         <div class="sheet-handle"></div>
         <div class="sheet-body done-body" id="doneBody"></div>
     </div>

@@ -17,6 +17,7 @@ import {
     categoryTag, formatNumber, toast, confirmDialog, celebrate, openSheet, closeSheet, bindSheet
 } from "./urja-core.js";
 import { createMascot } from "./institution-mascot.js";
+import { confetti } from "./institution-fx.js";
 
 const $ = (id) => document.getElementById(id);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -432,6 +433,7 @@ $("logForm").addEventListener("submit", async (e) => {
         closeSheet($("logSheet"));
         if (first) {
             celebrate({ emoji: "🔥", title: `${streak}-day streak!`, subtitle: "Logged for today. See you tomorrow." });
+            confetti({ count: MILESTONES.includes(streak) ? 200 : 110 });
             setTimeout(() => {
                 mascot?.celebrate();
                 mascot?.say(MILESTONES.includes(streak) ? `NEW BADGE! ${BADGE[streak][0]} ${BADGE[streak][1]} unlocked!` : `Yesss! ${streak} day${streak === 1 ? "" : "s"} in a row 🔥`);
@@ -927,7 +929,7 @@ $("noteForm").addEventListener("submit", async (e) => {
         });
         closeSheet($("noteSheet"));
         toast(`${noteType === "praise" ? "Praise" : "Nudge"} sent to ${noteTarget.name}`, { type: "success" });
-        if (noteType === "praise") mascot?.celebrate();
+        if (noteType === "praise") { mascot?.celebrate(); confetti({ count: 80 }); }
     } catch (err) { console.error(err); toast("Couldn't send", { type: "error" }); }
     finally { $("noteSubmit").disabled = false; }
 });
@@ -1016,7 +1018,7 @@ document.addEventListener("click", async (e) => {
             await updateDoc(doc(db, "institutions", instId, "members", uid), patch);
             closeSheet($("stuSheet"));
             toast(m.status === "pending" ? `${m.name} approved as teacher` : status === "active" ? "Access restored" : "Access suspended", { type: "success" });
-            if (m.status === "pending") { mascot?.celebrate(); mascot?.say(`Welcome aboard, ${m.name.split(" ")[0]}! 🎉`); }
+            if (m.status === "pending") { confetti(); mascot?.celebrate(); mascot?.say(`Welcome aboard, ${m.name.split(" ")[0]}! 🎉`); }
         } else if (rm) {
             const uid = rm.dataset.remove;
             const m = members.find((x) => x.id === uid);
