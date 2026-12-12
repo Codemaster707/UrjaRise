@@ -1,12 +1,12 @@
 // UrjaRise Institution workspace: one page, three levels of access.
-//   student → Home · Class feed · Ranks
-//   teacher → Overview · Students · Class feed
-//   owner   → Overview · Students · Class feed · Manage (codes, teachers, settings)
+//   student → Home · Class feed · Ranks · People
+//   teacher → Overview · Students · Class feed · People
+//   owner   → Overview · Students · Class feed · People · Manage (codes, teachers, settings)
 // The screen only shows what the role allows. Firestore Security Rules
 // enforce the same limits on the server, so hiding a button is never the
 // only protection.
 import {
-    doc, collection, query, where, orderBy, limit, onSnapshot, addDoc, updateDoc, deleteDoc,
+    doc, collection, query, where, orderBy, limit, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc,
     writeBatch, serverTimestamp, increment, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -34,6 +34,8 @@ let posts = [];
 let myPosts = [];        // student: my own logs (for the week strip)
 let announcements = [];
 let notes = [];
+let people = [];        // public directory cards (everyone)
+let peopleLoaded = false;
 let codes = { student: null, teacher: null };
 let booted = false;
 let chartRange = 7;
@@ -48,7 +50,7 @@ const isOwner = () => member?.role === ROLE.OWNER;
 const MILESTONES = [3, 7, 14, 30, 60, 100];
 const BADGE = { 3: ["🌱", "Spark"], 7: ["🔥", "On Fire"], 14: ["⚡", "Charged"], 30: ["🚀", "Rocket"], 60: ["💎", "Diamond"], 100: ["👑", "Legend"] };
 
-["logSheet", "annSheet", "stuSheet", "noteSheet", "meSheet"].forEach((id) => bindSheet($(id)));
+["logSheet", "annSheet", "stuSheet", "noteSheet", "meSheet", "personSheet"].forEach((id) => bindSheet($(id)));
 
 function leave(reason) {
     location.replace(`institution.html${reason ? `?msg=${encodeURIComponent(reason)}` : ""}`);
@@ -87,6 +89,7 @@ onUser((u) => {
         member = m;
         if (!booted || roleChanged) boot();
         renderMe();
+        syncMyCard();
     }, (err) => { console.error(err); leave("denied"); });
 });
 
@@ -112,6 +115,7 @@ function boot() {
         $("instPlace").querySelector("span").textContent = place;
         renderMe();
         renderCodes();
+        renderPeople();
         if (isOwner()) fillSettings();
     });
 
@@ -124,6 +128,13 @@ function boot() {
         posts = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderFeed(); renderOverview();
     }, (e) => console.error("posts", e));
+
+    onSnapshot(collection(db, "institutions", instId, "people"), (s) => {
+        people = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        peopleLoaded = true;
+        renderPeople();
+        syncMyCard();
+    }, (e) => console.error("people", e));
 
     onSnapshot(query(collection(db, "institutions", instId, "announcements"), orderBy("createdAt", "desc"), limit(30)), (s) => {
         announcements = s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -170,9 +181,9 @@ function boot() {
 // Navigation: bottom tabs on phones, sidebar for staff on wide screens
 // ------------------------------------------------------------------
 const TABS = {
-    student: [["s-home", "fa-house", "Home"], ["feed", "fa-fire-flame-curved", "Class feed"], ["s-board", "fa-trophy", "Ranks"]],
-    teacher: [["t-overview", "fa-chart-pie", "Overview"], ["t-students", "fa-user-graduate", "Students"], ["feed", "fa-fire-flame-curved", "Feed"]],
-    owner: [["t-overview", "fa-chart-pie", "Overview"], ["t-students", "fa-user-graduate", "Students"], ["feed", "fa-fire-flame-curved", "Feed"], ["o-manage", "fa-shield-halved", "Manage"]]
+    student: [["s-home", "fa-house", "Home"], ["feed", "fa-fire-flame-curved", "Feed"], ["s-board", "fa-trophy", "Ranks"], ["people", "fa-people-group", "People"]],
+    teacher: [["t-overview", "fa-chart-pie", "Overview"], ["t-students", "fa-user-graduate", "Students"], ["feed", "fa-fire-flame-curved", "Feed"], ["people", "fa-people-group", "People"]],
+    owner: [["t-overview", "fa-chart-pie", "Overview"], ["t-students", "fa-user-graduate", "Students"], ["feed", "fa-fire-flame-curved", "Feed"], ["people", "fa-people-group", "People"], ["o-manage", "fa-shield-halved", "Manage"]]
 };
 function buildNav() {
     const tabs = TABS[member.role];
@@ -297,7 +308,7 @@ function greeting() {
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
-function renderAll() { renderMe(); renderOverview(); renderStudents(); renderBoard(); renderManage(); }
+function renderAll() { renderMe(); renderOverview(); renderStudents(); renderBoard(); renderManage(); renderPeople(); }
 
 // ------------------------------------------------------------------
 // The buddy talks: lines depend on role and live data
@@ -1016,6 +1027,8 @@ document.addEventListener("click", async (e) => {
             const patch = { status };
             if (m.status === "pending" && status === "active") { patch.approvedAt = serverTimestamp(); patch.approvedBy = me.uid; }
             await updateDoc(doc(db, "institutions", instId, "members", uid), patch);
+            // A suspended person disappears from the directory straight away
+            if (status === "suspended") await dropCard(uid);
             closeSheet($("stuSheet"));
             toast(m.status === "pending" ? `${m.name} approved as teacher` : status === "active" ? "Access restored" : "Access suspended", { type: "success" });
             if (m.status === "pending") { confetti(); mascot?.celebrate(); mascot?.say(`Welcome aboard, ${m.name.split(" ")[0]}! 🎉`); }
@@ -1028,6 +1041,7 @@ document.addEventListener("click", async (e) => {
             const b = writeBatch(db);
             b.delete(doc(db, "institutions", instId, "members", uid));
             if (m.role === ROLE.STUDENT) b.delete(doc(db, "institutions", instId, "board", uid));
+            await dropCard(uid);
             await b.commit();
             closeSheet($("stuSheet"));
             toast(declining ? "Request declined" : `${m.name} removed`, { type: "success" });
@@ -1091,6 +1105,7 @@ $("leaveBtn").addEventListener("click", async () => {
     if (!(await confirmDialog({ title: `Leave ${inst.name || "this institution"}?`, message: "You'll need a new join code to come back. Your individual UrjaRise is not affected.", confirmText: "Leave", danger: true }))) return;
     try {
         const b = writeBatch(db);
+        await dropCard(me.uid);
         b.delete(doc(db, "institutions", instId, "members", me.uid));
         if (member.role === ROLE.STUDENT) b.delete(doc(db, "institutions", instId, "board", me.uid));
         b.delete(doc(db, "users", me.uid, "memberships", instId));
@@ -1098,3 +1113,179 @@ $("leaveBtn").addEventListener("click", async () => {
         location.replace("institution.html");
     } catch (err) { console.error(err); toast("Couldn't leave", { type: "error" }); }
 });
+
+// ------------------------------------------------------------------
+// People directory: everyone sees everyone, only public details.
+// Each person keeps their own public card in sync with their member
+// record. Emails, roll numbers, join codes and status are never copied.
+// ------------------------------------------------------------------
+let syncingCard = false;
+// Removing a directory card is best-effort: it never blocks removing / suspending / leaving
+function dropCard(uid) {
+    return deleteDoc(doc(db, "institutions", instId, "people", uid)).catch((e) => console.warn("people card not removed", e?.code || e));
+}
+function myCard() {
+    const c = {
+        uid: me.uid,
+        name: String(member.name || me.displayName || "Member").slice(0, 60),
+        photoURL: String(member.photoURL || me.photoURL || "").slice(0, 1000),
+        role: member.role
+    };
+    if (member.role === ROLE.STUDENT) c.classGrade = String(member.classGrade || "").slice(0, 30);
+    if (member.role === ROLE.TEACHER) c.subject = String(member.subject || "").slice(0, 60);
+    return c;
+}
+async function syncMyCard() {
+    if (!peopleLoaded || !member || syncingCard || member.status !== "active") return;
+    const want = myCard();
+    const have = people.find((p) => p.id === me.uid);
+    const same = have
+        && Object.keys(want).every((k) => (have[k] ?? "") === want[k])
+        && ["classGrade", "subject"].every((k) => k in want || !(k in have));
+    if (same) return;
+    syncingCard = true;
+    try {
+        await setDoc(doc(db, "institutions", instId, "people", me.uid), {
+            ...want, joinedAt: member.joinedAt || serverTimestamp(), updatedAt: serverTimestamp()
+        });
+    } catch (err) { console.error("people card", err); }
+    finally { syncingCard = false; }
+}
+
+const ROLE_ORDER = { owner: 0, teacher: 1, student: 2 };
+let ppFilter = "all";
+const topBadge = (best) => { const m = [...MILESTONES].reverse().find((x) => best >= x); return m ? BADGE[m] : null; };
+const joinedText = (t) => { const d = toDate(t); return d ? d.toLocaleDateString("en-IN", { month: "short", year: "numeric" }) : ""; };
+
+function directory() {
+    // Staff can also hide anyone whose access was paused (they can read member records)
+    const blocked = new Set(isStaff() ? members.filter((m) => m.status !== "active").map((m) => m.id) : []);
+    return people.filter((p) => p.name && ROLE_ORDER[p.role] !== undefined && !blocked.has(p.id));
+}
+
+function renderPeople() {
+    if (!member || !$("ppLead")) return;
+    $("ppInst").textContent = inst.name || "your institution";
+    const all = directory();
+    const staff = all.filter((p) => p.role !== ROLE.STUDENT);
+    const studs = all.filter((p) => p.role === ROLE.STUDENT);
+    const nT = staff.filter((p) => p.role === ROLE.TEACHER).length;
+
+    $("ppCounts").innerHTML = `
+        <span class="pp-count c-all"><b>${all.length}</b> people</span>
+        <span class="pp-count c-t"><i class="fas fa-chalkboard-user"></i> <b>${nT}</b> teacher${nT === 1 ? "" : "s"}</span>
+        <span class="pp-count c-s"><i class="fas fa-user-graduate"></i> <b>${studs.length}</b> student${studs.length === 1 ? "" : "s"}</span>`;
+
+    // Floating 3D orbit of faces
+    const faces = [...staff, ...[...studs].sort(rankSort)].slice(0, 8);
+    const sig = faces.map((f) => f.id + f.name + f.photoURL).join("|");
+    if ($("ppOrbit").dataset.sig !== sig) {
+        $("ppOrbit").dataset.sig = sig;
+        $("ppOrbit").innerHTML = `
+            <div class="pp-plane"><i class="pp-ring r1"></i><i class="pp-ring r2"></i>
+                <div class="pp-spin">${faces.map((f, i) => `
+                    <span class="pp-o" style="--a:${(360 / faces.length) * i}deg"><span class="pp-o-in"><span class="pp-o-face r-${esc(f.role)}">${avatarImg(f.photoURL, f.name, "avatar", 44)}</span></span></span>`).join("")}
+                </div>
+            </div>
+            <div class="pp-core"><i class="fas fa-fire-flame-curved"></i></div>`;
+    }
+
+    // Class filter
+    const sel = $("ppClass");
+    const cur = sel.value;
+    const classes = [...new Set(studs.map((s) => s.classGrade).filter(Boolean))].sort();
+    sel.innerHTML = `<option value="">All classes</option>` + classes.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    sel.value = classes.includes(cur) ? cur : "";
+    sel.hidden = ppFilter === "staff" || !classes.length;
+
+    const q = $("ppSearch").value.trim().toLowerCase();
+    const match = (p) => !q || `${p.name} ${p.classGrade || ""} ${p.subject || ""} ${ROLE_LABEL[p.role] || ""}`.toLowerCase().includes(q);
+
+    const leads = staff.filter(match).sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || String(a.name).localeCompare(b.name));
+    $("ppLeadBlock").hidden = ppFilter === "students" || (!leads.length && !!q);
+    $("ppLead").innerHTML = leads.length ? leads.map((p) => {
+        const owner = p.role === ROLE.OWNER;
+        return `<button class="pp-lead-card r-${esc(p.role)}" data-person="${esc(p.id)}" data-tilt="soft">
+            <span class="pp-lead-glow"></span>
+            <span class="pp-role-tag"><i class="fas ${owner ? "fa-crown" : "fa-chalkboard-user"}"></i> ${owner ? "Owner" : "Teacher"}</span>
+            <span class="pp-ava3d">${avatarImg(p.photoURL, p.name, "avatar", 64)}</span>
+            <b>${esc(p.name)}${p.id === me.uid ? ` <span class="you-tag">You</span>` : ""}</b>
+            <small>${owner ? "Runs the institution" : esc(p.subject || "Teacher")}</small>
+        </button>`;
+    }).join("") : empty("fa-chalkboard-user", "No teachers yet", "Teachers appear here once the owner approves them.");
+
+    let list = studs.filter((p) => match(p) && (!sel.value || p.classGrade === sel.value));
+    list.sort((a, b) => (a.id === me.uid ? -1 : b.id === me.uid ? 1 : 0) || rankSort({ ...boardOf(a.id), name: a.name }, { ...boardOf(b.id), name: b.name }));
+    $("ppStuBlock").hidden = ppFilter === "staff";
+    $("ppStuCount").textContent = list.length !== studs.length ? `· ${list.length} of ${studs.length}` : studs.length ? `· ${studs.length}` : "";
+    $("ppStudents").innerHTML = list.length ? list.map((p, i) => {
+        const b = boardOf(p.id);
+        const st = liveStreak(b);
+        const badge = topBadge(b.bestStreak || 0);
+        return `<button class="pp-card ${p.id === me.uid ? "is-me" : ""}" data-person="${esc(p.id)}" data-tilt style="--d:${Math.min(i, 16) * 30}ms">
+            <span class="pp-heat" data-heat="${st >= 14 ? 3 : st >= 7 ? 2 : st >= 1 ? 1 : 0}"></span>
+            ${badge ? `<span class="pp-medal" title="${esc(badge[1])}">${badge[0]}</span>` : ""}
+            <span class="pp-ava">${avatarImg(p.photoURL, p.name, "avatar", 56)}</span>
+            <b>${esc(p.name)}</b>
+            <small>${esc(p.classGrade || "Student")}${p.id === me.uid ? ` · <span class="t-brand">You</span>` : ""}</small>
+            <span class="streak-pill ${st ? "" : "cold"}">🔥 ${st}</span>
+        </button>`;
+    }).join("") : `<div class="grid-empty">${empty("fa-user-graduate", studs.length ? "No matches" : "No students yet", studs.length ? "Try another name or class." : "")}</div>`;
+}
+
+$("ppSeg").addEventListener("click", (e) => {
+    const b = e.target.closest(".seg-btn");
+    if (!b) return;
+    ppFilter = b.dataset.f;
+    $$("#ppSeg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    renderPeople();
+});
+$("ppSearch").addEventListener("input", renderPeople);
+$("ppClass").addEventListener("change", renderPeople);
+
+document.addEventListener("click", (e) => {
+    const p = e.target.closest("[data-person]");
+    if (p) return openPerson(p.dataset.person);
+    const t = e.target.closest("[data-staff-view]");
+    if (t) { closeSheet($("personSheet")); setTimeout(() => openStudent(t.dataset.staffView), 260); }
+});
+
+function openPerson(uid) {
+    const p = directory().find((x) => x.id === uid);
+    if (!p) return;
+    const stu = p.role === ROLE.STUDENT;
+    const owner = p.role === ROLE.OWNER;
+    const b = boardOf(uid);
+    const best = b.bestStreak || 0;
+    const joined = joinedText(p.joinedAt);
+    const theirPosts = stu ? posts.filter((x) => x.uid === uid).slice(0, 3) : [];
+    const theirAnns = stu ? [] : announcements.filter((a) => a.byUid === uid).slice(0, 2);
+    const canStaffView = isStaff() && stu && uid !== me.uid && students().some((s) => s.id === uid);
+    $("personBody").innerHTML = `
+        <div class="pp-prof r-${esc(p.role)}">
+            <div class="pp-banner"><span class="pp-banner-glow"></span><span class="pp-banner-grid"></span>
+                <button class="icon-btn pp-close" data-close-sheet aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+            <div class="pp-prof-ava">${avatarImg(p.photoURL, p.name, "avatar", 92)}${owner ? `<i class="fas fa-crown pp-crown"></i>` : ""}</div>
+            <h3>${esc(p.name)}${uid === me.uid ? ` <span class="you-tag">You</span>` : ""}</h3>
+            <div class="pp-chips">
+                <span class="chip pp-rolechip"><i class="fas ${ROLE_ICON[p.role] || "fa-user"}"></i> ${esc(ROLE_LABEL[p.role] || "Member")}</span>
+                ${stu && p.classGrade ? `<span class="chip"><i class="fas fa-layer-group"></i> ${esc(p.classGrade)}</span>` : ""}
+                ${!stu && p.subject ? `<span class="chip"><i class="fas fa-book-open"></i> ${esc(p.subject)}</span>` : ""}
+                ${joined ? `<span class="chip"><i class="fas fa-calendar"></i> Joined ${esc(joined)}</span>` : ""}
+            </div>
+            ${stu ? `
+            <div class="pp-stats">
+                <div class="pp-stat s-fire"><b>🔥 ${liveStreak(b)}</b><small>Streak</small></div>
+                <div class="pp-stat"><b>${best}</b><small>Best</small></div>
+                <div class="pp-stat"><b>${formatNumber(b.totalLogs || 0)}</b><small>Logs</small></div>
+            </div>
+            <h4 class="mini-title">Badges</h4>
+            <div class="pp-badges">${MILESTONES.map((m) => `<span class="pp-coin ${best >= m ? "on" : ""}" title="${esc(BADGE[m][1])} · ${m} days"><i>${BADGE[m][0]}</i><small>${m}d</small></span>`).join("")}</div>
+            ${theirPosts.length ? `<h4 class="mini-title">Recent progress</h4>${theirPosts.map((x) => `<div class="mini-post">${categoryTag(x.category)}<p>${esc(x.text)}</p><small>${timeAgo(x.createdAt)}</small></div>`).join("")}` : ""}` : `
+            <p class="pp-about">${owner ? `Owner of <b>${esc(inst.name || "this institution")}</b>. Approves teachers and manages the join codes.` : `Teacher${p.subject ? ` for <b>${esc(p.subject)}</b>` : ""} at <b>${esc(inst.name || "this institution")}</b>.`}</p>
+            ${theirAnns.length ? `<h4 class="mini-title">Latest announcements</h4>${theirAnns.map((a) => `<div class="mini-post"><p><b>${esc(a.title || "")}</b> ${esc(a.text || "")}</p><small>${timeAgo(a.createdAt)}</small></div>`).join("")}` : ""}`}
+            ${canStaffView ? `<button class="btn btn-primary btn-block btn-lg" data-staff-view="${esc(uid)}"><i class="fas fa-chart-line"></i> Open teacher view</button>` : ""}
+            <p class="pp-private"><i class="fas fa-lock"></i> Email, phone, roll number and join code are private and never shown here.</p>
+        </div>`;
+    openSheet($("personSheet"));
+}

@@ -268,6 +268,39 @@
             <div class="feed-list" id="feedList"></div>
         </section>
 
+        <!-- =================== PEOPLE (everyone) =================== -->
+        <section class="view" data-view="people" hidden>
+            <div class="pp-hero reveal">
+                <div class="pp-hero-text">
+                    <span class="pp-kicker"><i class="fas fa-people-group"></i> Directory</span>
+                    <h2>Your campus, <span class="pp-grad">together.</span></h2>
+                    <p>Everyone at <b id="ppInst">your institution</b>, in one place. Tap anyone to see their profile.</p>
+                    <div class="pp-counts" id="ppCounts"></div>
+                </div>
+                <div class="pp-orbit" id="ppOrbit" aria-hidden="true"></div>
+            </div>
+
+            <div class="pp-tools reveal">
+                <div class="seg seg-sm" id="ppSeg">
+                    <button class="seg-btn active" data-f="all">Everyone</button>
+                    <button class="seg-btn" data-f="staff">Owner &amp; teachers</button>
+                    <button class="seg-btn" data-f="students">Students</button>
+                </div>
+                <div class="input-icon grow"><i class="fas fa-magnifying-glass"></i><input class="input" id="ppSearch" type="search" placeholder="Search by name, class or subject" aria-label="Search people"></div>
+                <select class="select" id="ppClass" aria-label="Filter by class"><option value="">All classes</option></select>
+            </div>
+
+            <div class="pp-block reveal" id="ppLeadBlock">
+                <h3 class="pp-title"><i class="fas fa-crown"></i> Leadership &amp; teachers</h3>
+                <div class="pp-lead" id="ppLead"></div>
+            </div>
+            <div class="pp-block reveal" id="ppStuBlock">
+                <h3 class="pp-title"><i class="fas fa-user-graduate"></i> Students <span id="ppStuCount"></span></h3>
+                <div class="pp-grid" id="ppStudents"></div>
+            </div>
+            <p class="security-note reveal"><i class="fas fa-lock"></i> Everyone can see names, roles, class or subject and streaks. Emails, roll numbers and join codes stay private.</p>
+        </section>
+
         <!-- =================== LEADERBOARD (students) =================== -->
         <section class="view" data-view="s-board" hidden>
             <div class="feed-head reveal">
@@ -356,6 +389,14 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Student details">
         <div class="sheet-handle"></div>
         <div class="sheet-body" id="stuBody"></div>
+    </div>
+</div>
+
+<!-- Public profile (everyone) -->
+<div class="sheet-backdrop" id="personSheet" hidden>
+    <div class="sheet pp-sheet" role="dialog" aria-modal="true" aria-label="Profile">
+        <div class="sheet-handle"></div>
+        <div class="sheet-body" id="personBody"></div>
     </div>
 </div>
 
