@@ -1277,3 +1277,40 @@ main, .site-footer { position: relative; z-index: 2; }
     .im-pro-grid .im-pro:last-child .im-pro-ico { grid-row: span 2; }
     .im-pro-grid .im-pro:last-child h4 { margin: 0 0 4px; }
 }
+
+
+/* ---------- Founder ---------- */
+.founder-section { padding-top: 50px; }
+.founder-card {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    align-items: center; gap: clamp(28px, 5vw, 64px);
+    max-width: 1040px; margin: 0 auto; padding: clamp(30px, 5vw, 64px);
+    border: 1px solid rgba(255, 120, 50, .24); border-radius: 34px;
+    background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.018));
+    box-shadow: 0 35px 90px -55px rgba(255, 90, 31, .55);
+}
+.founder-glow {
+    position: absolute; z-index: -1; width: 430px; height: 430px;
+    left: -180px; top: 50%; transform: translateY(-50%); border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 105, 35, .2), transparent 68%);
+    pointer-events: none;
+}
+.founder-mark {
+    width: clamp(110px, 16vw, 170px); aspect-ratio: 1; border-radius: 38px;
+    display: grid; place-items: center; font-size: clamp(3rem, 7vw, 5rem); color: #fff;
+    background: linear-gradient(145deg, #ff9a35, #e94316 72%);
+    box-shadow: 12px 14px 0 -4px rgba(0,0,0,.35), 0 25px 55px -22px var(--glow);
+    transform: perspective(600px) rotateY(-12deg) rotateX(5deg);
+}
+.founder-copy { position: relative; max-width: 680px; }
+.founder-copy h2 { margin: 8px 0 12px; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.1; font-weight: 800; letter-spacing: -.045em; }
+.founder-copy h3 { margin-bottom: 12px; font-size: 1.2rem; font-weight: 800; color: #ffb17a; }
+.founder-copy p { color: var(--text-2); font-size: 1rem; line-height: 1.75; margin-bottom: 14px; }
+.founder-link { margin-top: 10px; }
+@media (max-width: 700px) {
+    .founder-section { padding-top: 30px; }
+    .founder-card { grid-template-columns: 1fr; justify-items: center; text-align: center; border-radius: 28px; }
+    .founder-mark { width: 112px; border-radius: 28px; }
+    .founder-copy { display: flex; flex-direction: column; align-items: center; }
+}
